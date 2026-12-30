@@ -199,6 +199,7 @@ class TitleState extends MusicBeatState
 		ngSpr.screenCenter(X);
 		ngSpr.antialiasing = ClientPrefs.data.antialiasing;
 
+		add(new objects.SongStrips(['FRIDAY NIGHT FUNKIN', 'PSYCH ENGINE']));
 		add(gfDance);
 		add(logoBl); //FNF Logo
 		add(titleText); //"Press Enter to Begin" text

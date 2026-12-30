@@ -114,6 +114,8 @@ class CreditsState extends MusicBeatState
 			else optionText.alignment = CENTERED;
 		}
 		
+		insert(members.indexOf(bg) + 1, new objects.SongStrips([for (credit in creditsStuff) if (credit.length > 1) credit[0]]));
+
 		descBox = new AttachedSprite();
 		descBox.makeGraphic(1, 1, FlxColor.BLACK);
 		descBox.xAdd = -10;

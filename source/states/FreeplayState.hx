@@ -111,6 +111,8 @@ class FreeplayState extends MusicBeatState
 		add(bg);
 		bg.screenCenter();
 
+		add(new objects.SongStrips([for (song in songs) song.songName]));
+
 		grpSongs = new FlxTypedGroup<Alphabet>();
 		add(grpSongs);
 
