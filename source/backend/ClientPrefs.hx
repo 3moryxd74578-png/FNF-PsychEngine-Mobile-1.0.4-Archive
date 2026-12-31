@@ -190,6 +190,12 @@ class ClientPrefs {
 		defaultMobileBinds = mobileBinds.copy();
 	}
 
+	public static function downScroll():Bool
+		return data.downScroll && !data.vsliceArrows;
+
+	public static function middleScroll():Bool
+		return data.middleScroll && !data.vsliceArrows;
+
 	public static function saveSettings() {
 		for (key in Reflect.fields(data))
 			Reflect.setField(FlxG.save.data, key, Reflect.field(data, key));

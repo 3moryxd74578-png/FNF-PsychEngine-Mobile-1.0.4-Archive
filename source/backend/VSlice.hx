@@ -27,6 +27,19 @@ class VSlice
 		return false;
 	}
 
+	static function hasImage(key:String):Bool
+		return Paths.fileExists('images/$key/Animation.json', TEXT) || Paths.fileExists('images/$key.png', IMAGE);
+
+	/** Tries the JSON path first, then the usual folder spellings. **/
+	public static function resolveImage(path:String, char:String):String
+	{
+		var rest:String = path.substr(path.lastIndexOf('/') + 1);
+		var name:String = fileName(char);
+		for (key in [path, 'characters/$rest', 'Characters/$rest', 'characters/$name', 'Characters/$name'])
+			if (hasImage(key)) return key;
+		return null;
+	}
+
 	/** Psych JSON is returned untouched. **/
 	public static function parse(raw:String, char:String = '', isPlayer:Bool = false):Dynamic
 		return convert(Json.parse(raw), char, isPlayer);
