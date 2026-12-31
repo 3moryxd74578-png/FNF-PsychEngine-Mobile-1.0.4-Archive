@@ -213,6 +213,15 @@ class ClientPrefs {
 		for (key in Reflect.fields(data))
 			if (key != 'gameplaySettings' && Reflect.hasField(FlxG.save.data, key))
 				Reflect.setField(data, key, Reflect.field(FlxG.save.data, key));
+
+		// single-language builds: lime build android -Darabic_only / -Denglish_only
+		#if arabic_only
+		data.arabic = true;
+		data.language = 'ar-EG';
+		#elseif english_only
+		data.arabic = false;
+		data.language = 'en-US';
+		#end
 		
 		if(Main.fpsVar != null)
 			Main.fpsVar.visible = data.showFPS;
