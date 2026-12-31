@@ -1,56 +1,49 @@
-name: Main
+name: Android
 
 on: workflow_dispatch
 
 jobs:
-  Build:
-    name: ${{ matrix.name }}
-    strategy:
-  fail-fast:false
-  matrix:
-        include:
-        include:
-          - name: Windows
-            os: windows-2022
-            buildArgs: windows
-            setupCommand: .\"setup/windows.bat"
-            artifactName: windowsBuild-x86_64
-            artifactPath: export\release\windows\bin\*
-          - name: Linux
-            os: ubuntu-22.04
-            buildArgs: linux
-            setupCommand: sh ./setup/unix.sh
-            artifactName: linuxBuild-x86_64
-            artifactPath: export/release/linux/bin/*
-          - name: macOS x86_64
-            os: macos-15
-            setupCommand: sh ./setup/unix.sh
-            buildArgs: "mac -64 -D HXCPP_M64"
-            artifactName: macOSBuild-x86_64
-            artifactPath: export/release/macos/bin/*
-          - name: macOS ARM64
-            os: macos-15
-            setupCommand: sh ./setup/unix.sh
-            buildArgs: "mac -arm64 -D HXCPP_ARM64"
-            artifactName: macOSBuild-arm64
-            artifactPath: export/release/macos/bin/*
-          - name: Android
-            os: ubuntu-22.04
-            buildArgs: "android -ONLY_ARMV7"
-            setupCommand: sh ./setup/unix.sh
-            artifactName: androidBuild
-            artifactPath: "export/release/android/bin/app/build/outputs/apk/release/*.apk"
-          - name: iOS
-            os: macos-15
-            buildArgs: "ios -nosign"
-            setupCommand: sh ./setup/unix.sh
-            artifactName: iOSBuild
-            artifactPath: "export/release/ios/build/Release-iphoneos/*.ipa"
-    uses: ./.github/workflows/build.yml
-    with:
-        name: ${{ matrix.name }}
-        os: ${{ matrix.os }}
-        buildArgs: ${{ matrix.buildArgs }}
-        setupCommand: ${{ matrix.setupCommand }}
-        artifactName: ${{ matrix.artifactName }}
-        artifactPath: ${{ matrix.artifactPath }}
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: krdlab/setup-haxe@v1
+        with:
+          haxe-version: 4.3.6
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: android-actions/setup-android@v3
+
+      - uses: nttld/setup-ndk@v1
+        id: ndk
+        with:
+          ndk-version: r27c
+
+      - name: Install libraries
+        run: |
+          if [ -f hmm.json ]; then
+            haxelib install hmm --quiet
+            haxelib run hmm install --quiet
+          else
+            sh setup/unix.sh
+          fi
+
+      - name: Configure Android
+        run: |
+          haxelib run lime config ANDROID_SDK "$ANDROID_HOME"
+          haxelib run lime config ANDROID_NDK_ROOT "${{ steps.ndk.outputs.ndk-path }}"
+          haxelib run lime config JAVA_HOME "$JAVA_HOME"
+          haxelib run lime config ANDROID_SETUP true
+
+      - name: Build APK
+        run: haxelib run lime build android -release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PsychEngine-Android
+          path: export/release/android/bin/app/build/outputs/apk/**/*.apk
