@@ -142,6 +142,7 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 	var upperBox:PsychUIBox;
 	
 	var camUI:FlxCamera;
+	var stagePreview:states.editors.content.StagePreview;
 
 	var prevGridBg:ChartingGridSprite;
 	var gridBg:ChartingGridSprite;
@@ -234,7 +235,16 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 		opponentVocals.autoDestroy = false;
 		opponentVocals.looped = true;
 
-		initPsychCamera();
+		var mainCam = initPsychCamera();
+		var camStage:FlxCamera = new FlxCamera();
+		FlxG.cameras.remove(mainCam, false);
+		FlxG.cameras.add(camStage, false); // bottom: stage preview
+		FlxG.cameras.add(mainCam, true);
+		FlxG.camera = mainCam;
+		mainCam.bgColor = 0x00000000;
+		stagePreview = new states.editors.content.StagePreview(camStage);
+		add(stagePreview);
+
 		camUI = new FlxCamera();
 		camUI.bgColor.alpha = 0;
 		FlxG.cameras.add(camUI, false);
@@ -549,6 +559,15 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 		fullTipText.screenCenter();
 		add(fullTipText);
 		addTouchPad('LEFT_FULL', 'CHART_EDITOR');
+		var stageButton:PsychUIButton = null;
+		stageButton = new PsychUIButton(40, 75, 'Stage: ON', function()
+		{
+			stagePreview.visible = !stagePreview.visible;
+			stageButton.text.text = stagePreview.visible ? 'Stage: ON' : 'Stage: OFF';
+		}, 90);
+		stageButton.cameras = [camUI];
+		add(stageButton);
+
 		super.create();
 	}
 
@@ -1807,6 +1826,8 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 		outputTxt.alpha = outputAlpha;
 		outputTxt.visible = (outputAlpha > 0);
 		FlxG.camera.scroll.y = scrollY;
+		bg.visible = !stagePreview.visible;
+		stagePreview.sync(notes, curSec, curBeat, FlxG.sound.music != null && FlxG.sound.music.playing, elapsed);
 		lastFocus = PsychUIInputText.focusOn;
 	}
 
