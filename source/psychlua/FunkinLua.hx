@@ -182,8 +182,8 @@ class FunkinLua {
 		}
 
 		// Other settings
-		set('downscroll', ClientPrefs.data.downScroll);
-		set('middlescroll', ClientPrefs.data.middleScroll);
+		set('downscroll', ClientPrefs.downScroll());
+		set('middlescroll', ClientPrefs.middleScroll());
 		set('framerate', ClientPrefs.data.framerate);
 		set('ghostTapping', ClientPrefs.data.ghostTapping);
 		set('hideHud', ClientPrefs.data.hideHud);
