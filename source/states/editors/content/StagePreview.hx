@@ -2,6 +2,7 @@ package states.editors.content;
 
 import flixel.FlxBasic;
 import backend.StageData;
+import states.editors.content.MetaNote;
 import objects.Character;
 import psychlua.ModchartSprite;
 
