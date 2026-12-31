@@ -23,6 +23,8 @@ class StagePreview extends FlxTypedGroup<FlxBasic>
 	var sprites:Map<String, ModchartSprite> = new Map();
 	var centerX:Float = 640;
 	var centerY:Float = 360;
+	var stageData:StageFile;
+	var cache:Map<String, Character> = new Map();
 
 	public function new(cam:FlxCamera)
 	{
@@ -37,11 +39,13 @@ class StagePreview extends FlxTypedGroup<FlxBasic>
 		clear();
 		sprites.clear();
 		singLeft.clear();
+		cache.clear();
 		dad = bf = gf = null;
 
 		var song = PlayState.SONG;
 		var data:StageFile = StageData.getStageFile(song.stage);
 		if(data == null) data = StageData.dummy();
+		stageData = data;
 
 		var oldLevel:String = Paths.currentLevel;
 		if(data.directory != null && data.directory.length > 0) Paths.setCurrentLevel(data.directory);
@@ -59,6 +63,14 @@ class StagePreview extends FlxTypedGroup<FlxBasic>
 			dad = makeChar(song.player2, gfIsDad ? data.girlfriend : data.opponent, false);
 			bf = makeChar(song.player1, data.boyfriend, true);
 
+			// week 1 stage is built in code, not in its .json
+			if(song.stage == 'stage' && (data.objects == null || data.objects.length < 1))
+			{
+				makeBG('stageback', -600, -200, 0.9, 1);
+				makeBG('stagefront', -650, 600, 0.9, 1.1);
+				makeBG('stagecurtains', -500, -300, 1.3, 0.9);
+			}
+
 			if(data.objects != null && data.objects.length > 0)
 				StageData.addObjectsToState(data.objects, gf, dad, bf, this);
 			else
@@ -71,6 +83,10 @@ class StagePreview extends FlxTypedGroup<FlxBasic>
 			#if LUA_ALLOWED
 			runLua(song.stage);
 			#end
+
+			if(gf != null) cache.set('2:' + gf.curCharacter, gf);
+			cache.set('1:' + dad.curCharacter, dad);
+			cache.set('0:' + bf.curCharacter, bf);
 		}
 		catch(e:Dynamic)
 			trace('Stage preview error: $e');
@@ -92,6 +108,109 @@ class StagePreview extends FlxTypedGroup<FlxBasic>
 		cam.scroll.set(centerX - cam.width / 2, centerY - cam.height / 2);
 	}
 
+	function makeBG(image:String, x:Float, y:Float, scroll:Float, scale:Float)
+	{
+		var spr:FlxSprite = new FlxSprite(x, y).loadGraphic(Paths.image(image));
+		spr.scrollFactor.set(scroll, scroll);
+		spr.scale.set(scale, scale);
+		spr.updateHitbox();
+		add(spr);
+	}
+
+	// 0 = boyfriend, 1 = dad, 2 = girlfriend
+	function swapChar(type:Int, name:String)
+	{
+		var old:Character = (type == 0) ? bf : (type == 1 ? dad : gf);
+		if(old == null || old.curCharacter == name) return;
+
+		var char:Character = cache.get('$type:$name');
+		if(char == null)
+		{
+			var pos:Array<Dynamic> = (type == 0) ? stageData.boyfriend : (type == 1 ? stageData.opponent : stageData.girlfriend);
+			if(type == 1 && name.startsWith('gf')) pos = stageData.girlfriend;
+			char = makeChar(name, pos, type == 0);
+			char.scrollFactor.copyFrom(old.scrollFactor);
+			insert(members.indexOf(old) + 1, char);
+			cache.set('$type:$name', char);
+		}
+		old.visible = false;
+		char.visible = true;
+		singLeft.remove(old);
+		char.dance();
+
+		if(type == 0) bf = char;
+		else if(type == 1) dad = char;
+		else gf = char;
+	}
+
+	// Which characters should be on screen at this time (works when seeking too)
+	function applyCharacterEvents(events:Array<EventMetaNote>, pos:Float)
+	{
+		var song = PlayState.SONG;
+		var names:Array<String> = [song.player1, song.player2, song.gfVersion];
+		var times:Array<Float> = [-1e9, -1e9, -1e9];
+		for (event in events)
+		{
+			if(event == null || event.strumTime > pos) continue;
+			for (data in event.events)
+			{
+				if(data[0] != 'Change Character') continue;
+				var type:Int = switch(Std.string(data[1]).toLowerCase().trim())
+				{
+					case 'gf' | 'girlfriend' | '2': 2;
+					case 'dad' | 'opponent' | '1': 1;
+					default: 0;
+				}
+				var name:String = Std.string(data[2]).trim();
+				if(name.length > 0 && event.strumTime >= times[type])
+				{
+					times[type] = event.strumTime;
+					names[type] = name;
+				}
+			}
+		}
+		for (type => name in names)
+			if(name != null && name.length > 0) swapChar(type, name);
+	}
+
+	// Hey! and Play Animation, fired once when the song passes them
+	function runAnimEvents(events:Array<EventMetaNote>, pos:Float)
+	{
+		for (event in events)
+		{
+			if(event == null || event.strumTime <= lastPos || event.strumTime > pos) continue;
+			for (data in event.events)
+			{
+				var v1:String = data[1] != null ? Std.string(data[1]).trim() : '';
+				var v2:String = data[2] != null ? Std.string(data[2]).trim() : '';
+				switch(data[0])
+				{
+					case 'Hey!':
+						var who:String = v1.toLowerCase();
+						var time:Null<Float> = Std.parseFloat(v2);
+						var ms:Float = (Math.isNaN(time) || time <= 0 ? 0.6 : time) * 1000;
+						if(who != 'bf' && who != 'boyfriend' && who != '0') playFor(gf != null ? gf : dad, 'cheer', ms);
+						if(who != 'gf' && who != 'girlfriend' && who != '1') playFor(bf, 'hey', ms);
+					case 'Play Animation':
+						var char:Character = switch(v2.toLowerCase())
+						{
+							case 'bf' | 'boyfriend' | '1': bf;
+							case 'gf' | 'girlfriend' | '2': gf;
+							default: dad;
+						}
+						playFor(char, v1, 800);
+				}
+			}
+		}
+	}
+
+	function playFor(char:Character, anim:String, ms:Float)
+	{
+		if(char == null || !char.hasAnimation(anim)) return;
+		char.playAnim(anim, true);
+		singLeft.set(char, ms);
+	}
+
 	function makeChar(name:String, pos:Array<Dynamic>, isPlayer:Bool):Character
 	{
 		var char:Character = new Character(0, 0, name, isPlayer);
@@ -100,7 +219,7 @@ class StagePreview extends FlxTypedGroup<FlxBasic>
 	}
 
 	// Call every frame from the editor
-	public function sync(notes:Array<MetaNote>, curSec:Int, curBeat:Int, playing:Bool, elapsed:Float)
+	public function sync(notes:Array<MetaNote>, events:Array<EventMetaNote>, curSec:Int, curBeat:Int, playing:Bool, elapsed:Float)
 	{
 		var song = PlayState.SONG;
 		if(song == null || !visible) return;
@@ -113,6 +232,9 @@ class StagePreview extends FlxTypedGroup<FlxBasic>
 		}
 
 		var pos:Float = Conductor.songPosition;
+		if(dad == null || bf == null) return;
+		applyCharacterEvents(events, pos);
+		if(playing && pos >= lastPos) runAnimEvents(events, pos);
 		var section = song.notes[curSec];
 		var mustHit:Bool = (section != null && section.mustHitSection == true);
 
