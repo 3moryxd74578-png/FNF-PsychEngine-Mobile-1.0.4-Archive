@@ -245,6 +245,13 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 		bg.scrollFactor.set();
 		add(bg);
 
+		previewCam = new FlxCamera();
+		previewCam.bgColor.alpha = 0;
+		previewCam.zoom = PREVIEW_ZOOM;
+		FlxG.cameras.remove(camUI, false);
+		FlxG.cameras.add(previewCam, false);
+		FlxG.cameras.add(camUI, false);
+
 		if(chartEditorSave.data.autoSave != null) autoSaveCap = chartEditorSave.data.autoSave;
 		if(chartEditorSave.data.backupLimit != null) backupLimit = chartEditorSave.data.backupLimit;
 		if(chartEditorSave.data.vortex != null) vortexEnabled = chartEditorSave.data.vortex;
@@ -1717,6 +1724,7 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 			var canPlayHitSound:Bool = (FlxG.sound.music != null && FlxG.sound.music.playing && lastTime < Conductor.songPosition);
 			var hitSoundPlayer:Bool = (hitsoundPlayerStepper.value > 0);
 			var hitSoundOpp:Bool = (hitsoundOpponentStepper.value > 0);
+			updatePreview();
 			for (note in curRenderedNotes)
 			{
 				if(note == null || note.isEvent) continue;
@@ -1737,6 +1745,9 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 							hitSoundOpp = false;
 						}
 					}
+
+					if(FlxG.sound.music != null && FlxG.sound.music.playing)
+						previewSing(note);
 
 					if(vortexPlaying)
 					{
@@ -4480,6 +4491,67 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 	var showNextGridButton:PsychUIButton;
 	var noteTypeLabelsButton:PsychUIButton;
 	var vortexEditorButton:PsychUIButton;
+	static inline var PREVIEW_ZOOM:Float = 0.4;
+	var previewCam:FlxCamera;
+	var previewChars:Array<Character> = [];
+	var previewNames:String = '';
+	var previewBeat:Int = -1;
+	var previewEnabled:Bool = true;
+
+	// Opponent bottom-left, player bottom-right, GF above the opponent
+	function updatePreview()
+	{
+		previewCam.visible = previewEnabled;
+		var names:Array<String> = [PlayState.SONG.player2, PlayState.SONG.player1, PlayState.SONG.gfVersion];
+		if(names.join('|') != previewNames)
+		{
+			previewNames = names.join('|');
+			for (char in previewChars)
+			{
+				remove(char);
+				char.destroy();
+			}
+			previewChars = [];
+			var spots:Array<Array<Float>> = [[200, 710], [1060, 710], [200, 360]];
+			for (i => name in names)
+			{
+				if(name == null || name.length < 1) name = 'gf';
+				var char:Character = new Character(0, 0, name, i == 1);
+				var wide:Float = char.width > 10 ? char.width : 400;
+				var tall:Float = char.height > 10 ? char.height : 500;
+				char.x = (spots[i][0] - FlxG.width / 2) / PREVIEW_ZOOM + FlxG.width / 2 - wide / 2;
+				char.y = (spots[i][1] - FlxG.height / 2) / PREVIEW_ZOOM + FlxG.height / 2 - tall;
+				char.cameras = [previewCam];
+				add(char);
+				previewChars.push(char);
+			}
+		}
+
+		var beat:Int = Math.floor(Conductor.songPosition / Conductor.crochet);
+		for (char in previewChars)
+		{
+			var singing:Bool = char.getAnimationName().startsWith('sing');
+			if(singing && char.holdTimer > Conductor.stepCrochet * 0.0011 * char.singDuration)
+			{
+				char.dance();
+				char.holdTimer = 0;
+			}
+			else if(!singing && beat != previewBeat)
+				char.dance();
+		}
+		previewBeat = beat;
+	}
+
+	function previewSing(note:MetaNote)
+	{
+		if(previewChars.length < 3) return;
+		var index:Int = note.songData[3] == 'GF Sing' ? 2 : (note.mustPress ? 1 : 0);
+		var anims:Array<String> = ['singLEFT', 'singDOWN', 'singUP', 'singRIGHT'];
+		var char:Character = previewChars[index];
+		char.playAnim(anims[Std.int(note.songData[1]) % 4], true);
+		char.holdTimer = 0;
+	}
+
 	function addViewTab()
 	{
 		var tab = upperBox.getTab('View');
@@ -4494,6 +4566,14 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 			waveformTarget = chartEditorSave.data.waveformTarget;
 		if(chartEditorSave.data.waveformColor != null)
 			waveformSprite.color = CoolUtil.colorFromString(chartEditorSave.data.waveformColor);
+
+		var previewButton:PsychUIButton = new PsychUIButton(btnX, btnY, '  Character Preview', function()
+		{
+			previewEnabled = !previewEnabled;
+		}, btnWid);
+		previewButton.text.alignment = LEFT;
+		tab_group.add(previewButton);
+		btnY += 20;
 
 		showLastGridButton = new PsychUIButton(btnX, btnY, '', function()
 		{
