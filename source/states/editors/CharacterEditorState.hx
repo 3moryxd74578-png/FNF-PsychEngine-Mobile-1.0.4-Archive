@@ -329,7 +329,10 @@ class CharacterEditorState extends MusicBeatState implements PsychUIEventHandler
 					if(animateGhost == null || animateGhostImage != character.imageFile)
 						Paths.loadAnimateAtlas(animateGhost, character.imageFile);
 					
-					character.addAtlasAnim(animateGhost, 'anim', myAnim.name, myAnim.indices, 0, false);
+					if(myAnim.indices != null && myAnim.indices.length > 0)
+						animateGhost.anim.addBySymbolIndices('anim', myAnim.name, myAnim.indices, 0, false);
+					else
+						animateGhost.anim.addBySymbol('anim', myAnim.name, 0, false);
 
 					animateGhost.anim.play('anim', true, false, character.atlas.anim.curFrame);
 					animateGhost.anim.pause();
@@ -1237,7 +1240,10 @@ class CharacterEditorState extends MusicBeatState implements PsychUIEventHandler
 		}
 		else
 		{
-			character.addAtlasAnim(character.atlas, anim, name, indices, fps, loop);
+			if(indices != null && indices.length > 0)
+				character.atlas.anim.addBySymbolIndices(anim, name, indices, fps, loop);
+			else
+				character.atlas.anim.addBySymbol(anim, name, fps, loop);
 		}
 
 		if(!character.hasAnimation(anim))

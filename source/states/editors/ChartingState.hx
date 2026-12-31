@@ -245,13 +245,6 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 		bg.scrollFactor.set();
 		add(bg);
 
-		previewCam = new FlxCamera();
-		previewCam.bgColor.alpha = 0;
-		previewCam.zoom = PREVIEW_ZOOM;
-		FlxG.cameras.remove(camUI, false);
-		FlxG.cameras.add(previewCam, false);
-		FlxG.cameras.add(camUI, false);
-
 		if(chartEditorSave.data.autoSave != null) autoSaveCap = chartEditorSave.data.autoSave;
 		if(chartEditorSave.data.backupLimit != null) backupLimit = chartEditorSave.data.backupLimit;
 		if(chartEditorSave.data.vortex != null) vortexEnabled = chartEditorSave.data.vortex;
@@ -4497,6 +4490,10 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 	var previewNames:String = '';
 	var previewBeat:Int = -1;
 	var previewEnabled:Bool = true;
+	var previewShow:Array<Bool> = [true, true, true];
+	var dragged:Int = -1;
+	var dragX:Float = 0;
+	var dragY:Float = 0;
 
 	// Opponent bottom-left, player bottom-right, GF above the opponent
 	function updatePreview()
@@ -4513,6 +4510,7 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 			}
 			previewChars = [];
 			var spots:Array<Array<Float>> = [[200, 710], [1060, 710], [200, 360]];
+			var saved:Array<Array<Float>> = chartEditorSave.data.previewPos;
 			for (i => name in names)
 			{
 				if(name == null || name.length < 1) name = 'gf';
@@ -4521,11 +4519,15 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 				var tall:Float = char.height > 10 ? char.height : 500;
 				char.x = (spots[i][0] - FlxG.width / 2) / PREVIEW_ZOOM + FlxG.width / 2 - wide / 2;
 				char.y = (spots[i][1] - FlxG.height / 2) / PREVIEW_ZOOM + FlxG.height / 2 - tall;
+				if(saved != null && saved[i] != null) char.setPosition(saved[i][0], saved[i][1]);
 				char.cameras = [previewCam];
 				add(char);
 				previewChars.push(char);
 			}
 		}
+
+		for (i => char in previewChars) char.visible = previewShow[i];
+		dragPreview();
 
 		var beat:Int = Math.floor(Conductor.songPosition / Conductor.crochet);
 		for (char in previewChars)
@@ -4540,6 +4542,38 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 				char.dance();
 		}
 		previewBeat = beat;
+	}
+
+	// Drag a character with a finger or the mouse. Drags start only beside the grid.
+	function dragPreview()
+	{
+		if(!previewEnabled) return;
+		var mouse = FlxG.mouse.getWorldPosition(previewCam);
+		if(FlxG.mouse.justPressed && Math.abs(FlxG.mouse.screenX - FlxG.width / 2) > 240
+			&& !FlxG.mouse.overlaps(mainBox, camUI) && !FlxG.mouse.overlaps(infoBox, camUI) && upperBox.isMinimized)
+		{
+			for (i => char in previewChars)
+			{
+				var wide:Float = char.width > 10 ? char.width : 400;
+				var tall:Float = char.height > 10 ? char.height : 500;
+				if(char.visible && mouse.x >= char.x && mouse.x <= char.x + wide && mouse.y >= char.y && mouse.y <= char.y + tall)
+				{
+					dragged = i;
+					dragX = mouse.x - char.x;
+					dragY = mouse.y - char.y;
+				}
+			}
+		}
+		if(dragged > -1)
+		{
+			previewChars[dragged].setPosition(mouse.x - dragX, mouse.y - dragY);
+			if(FlxG.mouse.justReleased)
+			{
+				chartEditorSave.data.previewPos = [for (char in previewChars) [char.x, char.y]];
+				dragged = -1;
+			}
+		}
+		mouse.put();
 	}
 
 	function previewSing(note:MetaNote)
@@ -4574,6 +4608,17 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 		previewButton.text.alignment = LEFT;
 		tab_group.add(previewButton);
 		btnY += 20;
+
+		for (i => label in ['Opponent', 'Player', 'GF'])
+		{
+			var charButton:PsychUIButton = new PsychUIButton(btnX, btnY, '  Show/Hide $label', function()
+			{
+				previewShow[i] = !previewShow[i];
+			}, btnWid);
+			charButton.text.alignment = LEFT;
+			tab_group.add(charButton);
+			btnY += 20;
+		}
 
 		showLastGridButton = new PsychUIButton(btnX, btnY, '', function()
 		{
@@ -5264,7 +5309,7 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 				#else
 				var unparsedJson = Assets.getText(path);
 				#end
-				return cast backend.VSlice.parse(unparsedJson, char);
+				return cast Json.parse(unparsedJson);
 			}
 			catch (e:Dynamic) {}
 		}
