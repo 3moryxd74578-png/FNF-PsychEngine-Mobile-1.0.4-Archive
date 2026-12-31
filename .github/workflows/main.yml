@@ -6,7 +6,7 @@ jobs:
   Build:
     name: ${{ matrix.name }}
     strategy:
-      fail-fast:false
+  fail-fast:false
   matrix:
         include:
         include:
