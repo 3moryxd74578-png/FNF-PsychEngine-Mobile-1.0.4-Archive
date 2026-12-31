@@ -34,6 +34,18 @@ class GameOverSubstate extends MusicBeatSubstate
 		super();
 	}
 
+	// V-Slice characters keep their death animations in their own file
+	public static function useVSliceDeath(bf:Character)
+	{
+		if(bf == null || characterName != 'bf-dead') return;
+		try
+		{
+			if(backend.VSlice.hasDeath(haxe.Json.parse(Paths.getTextFromFile('characters/${bf.curCharacter}.json'))))
+				characterName = bf.curCharacter + backend.VSlice.DEATH_SUFFIX;
+		}
+		catch(e:Dynamic) {}
+	}
+
 	public static function resetVariables() {
 		characterName = 'bf-dead';
 		deathSoundName = 'fnf_loss_sfx';
