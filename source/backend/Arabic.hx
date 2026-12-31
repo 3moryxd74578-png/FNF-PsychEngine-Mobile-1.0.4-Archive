@@ -28,6 +28,7 @@ class Arabic
 	static function isArabic(c:Int):Bool
 		return (c >= 0x0600 && c <= 0x06FF) || (c >= 0xFB50 && c <= 0xFEFF);
 
+public static inline function shape(s:String):String return fix(s);
 	public static function fix(text:String):String
 	{
 		if (forms == null) build();
