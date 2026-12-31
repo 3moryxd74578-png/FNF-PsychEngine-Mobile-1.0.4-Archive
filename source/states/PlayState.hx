@@ -505,7 +505,7 @@ class PlayState extends MusicBeatState
 		timeTxt.alpha = 0;
 		timeTxt.borderSize = 2;
 		timeTxt.visible = updateTime = showTime;
-		if(ClientPrefs.data.downScroll) timeTxt.y = FlxG.height - 44;
+		if(ClientPrefs.downScroll()) timeTxt.y = FlxG.height - 44;
 		if(ClientPrefs.data.timeBarType == 'Song Name') timeTxt.text = SONG.song;
 
 		timeBar = new Bar(0, timeTxt.y + (timeTxt.height / 4), 'timeBar', function() return songPercent, 0, 1);
@@ -546,7 +546,7 @@ class PlayState extends MusicBeatState
 		FlxG.worldBounds.set(0, 0, FlxG.width, FlxG.height);
 		moveCameraSection();
 
-		healthBar = new Bar(0, FlxG.height * (!ClientPrefs.data.downScroll ? 0.89 : 0.11), 'healthBar', function() return health, 0, 2);
+		healthBar = new Bar(0, FlxG.height * (!ClientPrefs.downScroll() ? 0.89 : 0.11), 'healthBar', function() return health, 0, 2);
 		healthBar.screenCenter(X);
 		healthBar.leftToRight = (playAs == 'opponent');
 		healthBar.scrollFactor.set();
@@ -580,7 +580,7 @@ class PlayState extends MusicBeatState
 		botplayTxt.borderSize = 1.25;
 		botplayTxt.visible = cpuControlled;
 		uiGroup.add(botplayTxt);
-		if(ClientPrefs.data.downScroll)
+		if(ClientPrefs.downScroll())
 			botplayTxt.y = healthBar.y + 70;
 
 		uiGroup.cameras = [camHUD];
@@ -1010,7 +1010,7 @@ class PlayState extends MusicBeatState
 			for (i in 0...opponentStrums.length) {
 				setOnScripts('defaultOpponentStrumX' + i, opponentStrums.members[i].x);
 				setOnScripts('defaultOpponentStrumY' + i, opponentStrums.members[i].y);
-				//if(ClientPrefs.data.middleScroll) opponentStrums.members[i].visible = false;
+				//if(ClientPrefs.middleScroll()) opponentStrums.members[i].visible = false;
 			}
 
 			startedCountdown = true;
@@ -1075,7 +1075,7 @@ class PlayState extends MusicBeatState
 						{
 							note.copyAlpha = false;
 							note.alpha = note.multAlpha;
-							if(ClientPrefs.data.middleScroll && !note.mustPress)
+							if(ClientPrefs.middleScroll() && !note.mustPress)
 								note.alpha *= 0.35;
 						}
 					});
@@ -1473,7 +1473,7 @@ class PlayState extends MusicBeatState
 								oldNote.resizeByRatio(curStepCrochet / Conductor.stepCrochet);
 							}
 
-							if(ClientPrefs.data.downScroll)
+							if(ClientPrefs.downScroll())
 								sustainNote.correctionOffset = 0;
 						}
 						else if(oldNote.isSustainNote)
@@ -1483,7 +1483,7 @@ class PlayState extends MusicBeatState
 						}
 
 						if (sustainNote.mustPress) sustainNote.x += FlxG.width / 2; // general offset
-						else if(ClientPrefs.data.middleScroll)
+						else if(ClientPrefs.middleScroll())
 						{
 							sustainNote.x += 310;
 							if(noteColumn > 1) //Up and Right
@@ -1496,7 +1496,7 @@ class PlayState extends MusicBeatState
 				{
 					swagNote.x += FlxG.width / 2; // general offset
 				}
-				else if(ClientPrefs.data.middleScroll)
+				else if(ClientPrefs.middleScroll())
 				{
 					swagNote.x += 310;
 					if(noteColumn > 1) //Up and Right
@@ -1587,8 +1587,8 @@ class PlayState extends MusicBeatState
 	public var skipArrowStartTween:Bool = false; //for lua
 	private function generateStaticArrows(player:Int):Void
 	{
-		var strumLineX:Float = ClientPrefs.data.middleScroll ? STRUM_X_MIDDLESCROLL : STRUM_X;
-		var strumLineY:Float = ClientPrefs.data.downScroll ? (FlxG.height - 150) : 50;
+		var strumLineX:Float = ClientPrefs.middleScroll() ? STRUM_X_MIDDLESCROLL : STRUM_X;
+		var strumLineY:Float = ClientPrefs.downScroll() ? (FlxG.height - 150) : 50;
 		for (i in 0...4)
 		{
 			// FlxG.log.add(i);
@@ -1596,12 +1596,12 @@ class PlayState extends MusicBeatState
 			if (player < 1)
 			{
 				if(!ClientPrefs.data.opponentStrums) targetAlpha = 0;
-				else if(ClientPrefs.data.middleScroll) targetAlpha = 0.35;
+				else if(ClientPrefs.middleScroll()) targetAlpha = 0.35;
 			}
 
-			var side:Int = (playAs == 'opponent' && !ClientPrefs.data.middleScroll) ? 1 - player : player;
+			var side:Int = (playAs == 'opponent' && !ClientPrefs.middleScroll()) ? 1 - player : player;
 			var babyArrow:StrumNote = new StrumNote(strumLineX, strumLineY, i, side);
-			babyArrow.downScroll = ClientPrefs.data.downScroll;
+			babyArrow.downScroll = ClientPrefs.downScroll();
 			if (!isStoryMode && !skipArrowStartTween)
 			{
 				//babyArrow.y -= 10;
@@ -1614,7 +1614,7 @@ class PlayState extends MusicBeatState
 				playerStrums.add(babyArrow);
 			else
 			{
-				if(ClientPrefs.data.middleScroll)
+				if(ClientPrefs.middleScroll())
 				{
 					babyArrow.x += 310;
 					if(i > 1) { //Up and Right
@@ -1629,9 +1629,8 @@ class PlayState extends MusicBeatState
 			if(ClientPrefs.data.vsliceArrows)
 			{
 				// Approximate V-Slice strumline layout
-				babyArrow.y = ClientPrefs.data.downScroll ? (FlxG.height - 136) : 24;
-				if(!ClientPrefs.data.middleScroll)
-					babyArrow.x = 48 + (FlxG.width / 2) * side + Note.swagWidth * i;
+				babyArrow.y = 24;
+				babyArrow.x = 48 + (FlxG.width / 2) * side + Note.swagWidth * i;
 			}
 		}
 	}
@@ -3331,7 +3330,7 @@ class PlayState extends MusicBeatState
 		}
 
 		if (generatedMusic)
-			notes.sort(FlxSort.byY, ClientPrefs.data.downScroll ? FlxSort.ASCENDING : FlxSort.DESCENDING);
+			notes.sort(FlxSort.byY, ClientPrefs.downScroll() ? FlxSort.ASCENDING : FlxSort.DESCENDING);
 
 		iconP1.scale.set(1.2, 1.2);
 		iconP2.scale.set(1.2, 1.2);
