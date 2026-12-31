@@ -213,7 +213,7 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 	var fullTipText:FlxText;
 	
 	var vortexEnabled:Bool = false;
-	var waveformEnabled:Bool = false;
+	var waveformEnabled:Bool = true;
 	var waveformTarget:WaveformTarget = INST;
 
 	override function create()
@@ -234,9 +234,11 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 
 		initPsychCamera();
 		previewCam = new FlxCamera();
-		previewCam.bgColor.alpha = 0;
-		previewCam.zoom = PREVIEW_ZOOM;
 		FlxG.cameras.add(previewCam, false);
+		// draw it under the editor's main camera
+		FlxG.game.setChildIndex(previewCam.flashSprite, FlxG.game.getChildIndex(FlxG.camera.flashSprite));
+		stagePreview = new states.editors.content.ChartStagePreview(previewCam);
+		add(stagePreview);
 		camUI = new FlxCamera();
 		camUI.bgColor.alpha = 0;
 		FlxG.cameras.add(camUI, false);
@@ -1700,6 +1702,8 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 		}
 		ignoreClickForThisFrame = false;
 
+		updatePreview(elapsed);
+
 		if(Conductor.songPosition != lastTime || forceDataUpdate)
 		{
 			var curTime:String = FlxStringUtil.formatTime(Conductor.songPosition / 1000, true);
@@ -1721,7 +1725,6 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 			var canPlayHitSound:Bool = (FlxG.sound.music != null && FlxG.sound.music.playing && lastTime < Conductor.songPosition);
 			var hitSoundPlayer:Bool = (hitsoundPlayerStepper.value > 0);
 			var hitSoundOpp:Bool = (hitsoundOpponentStepper.value > 0);
-			updatePreview();
 			for (note in curRenderedNotes)
 			{
 				if(note == null || note.isEvent) continue;
@@ -4488,106 +4491,37 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 	var showNextGridButton:PsychUIButton;
 	var noteTypeLabelsButton:PsychUIButton;
 	var vortexEditorButton:PsychUIButton;
-	static inline var PREVIEW_ZOOM:Float = 0.4;
 	var previewCam:FlxCamera;
-	var previewChars:Array<Character> = [];
-	var previewNames:String = '';
-	var previewBeat:Int = -1;
+	var stagePreview:states.editors.content.ChartStagePreview;
 	var previewEnabled:Bool = true;
-	var previewShow:Array<Bool> = [true, true, true];
-	var dragged:Int = -1;
-	var dragX:Float = 0;
-	var dragY:Float = 0;
 
-	// Opponent bottom-left, player bottom-right, GF above the opponent
-	function updatePreview()
+	function updatePreview(elapsed:Float)
 	{
 		previewCam.visible = previewEnabled;
-		var names:Array<String> = [PlayState.SONG.player2, PlayState.SONG.player1, PlayState.SONG.gfVersion];
-		if(names.join('|') != previewNames)
-		{
-			previewNames = names.join('|');
-			for (char in previewChars)
-			{
-				remove(char);
-				char.destroy();
-			}
-			previewChars = [];
-			var spots:Array<Array<Float>> = [[200, 710], [1060, 710], [200, 360]];
-			var saved:Array<Array<Float>> = chartEditorSave.data.previewPos;
-			for (i => name in names)
-			{
-				if(name == null || name.length < 1) name = 'gf';
-				var char:Character = new Character(0, 0, name, i == 1);
-				var wide:Float = char.width > 10 ? char.width : 400;
-				var tall:Float = char.height > 10 ? char.height : 500;
-				char.x = (spots[i][0] - FlxG.width / 2) / PREVIEW_ZOOM + FlxG.width / 2 - wide / 2;
-				char.y = (spots[i][1] - FlxG.height / 2) / PREVIEW_ZOOM + FlxG.height / 2 - tall;
-				if(saved != null && saved[i] != null) char.setPosition(saved[i][0], saved[i][1]);
-				char.cameras = [previewCam];
-				add(char);
-				previewChars.push(char);
-			}
-		}
-
-		for (i => char in previewChars) char.visible = previewShow[i];
-		dragPreview();
-
-		var beat:Int = Math.floor(Conductor.songPosition / Conductor.crochet);
-		for (char in previewChars)
-		{
-			var singing:Bool = char.getAnimationName().startsWith('sing');
-			if(singing && char.holdTimer > Conductor.stepCrochet * 0.0011 * char.singDuration)
-			{
-				char.dance();
-				char.holdTimer = 0;
-			}
-			else if(!singing && beat != previewBeat)
-				char.dance();
-		}
-		previewBeat = beat;
-	}
-
-	// Drag a character with a finger or the mouse. Drags start only beside the grid.
-	function dragPreview()
-	{
+		bg.visible = !previewEnabled;
+		FlxG.camera.bgColor.alpha = previewEnabled ? 0 : 255;
+		gridBg.alpha = prevGridBg.alpha = nextGridBg.alpha = previewEnabled ? 0.8 : 1;
 		if(!previewEnabled) return;
-		var mouse = FlxG.mouse.getWorldPosition(previewCam);
-		if(FlxG.mouse.justPressed && Math.abs(FlxG.mouse.screenX - FlxG.width / 2) > 240
-			&& !FlxG.mouse.overlaps(mainBox, camUI) && !FlxG.mouse.overlaps(infoBox, camUI) && upperBox.isMinimized)
-		{
-			for (i => char in previewChars)
-			{
-				var wide:Float = char.width > 10 ? char.width : 400;
-				var tall:Float = char.height > 10 ? char.height : 500;
-				if(char.visible && mouse.x >= char.x && mouse.x <= char.x + wide && mouse.y >= char.y && mouse.y <= char.y + tall)
-				{
-					dragged = i;
-					dragX = mouse.x - char.x;
-					dragY = mouse.y - char.y;
-				}
-			}
-		}
-		if(dragged > -1)
-		{
-			previewChars[dragged].setPosition(mouse.x - dragX, mouse.y - dragY);
-			if(FlxG.mouse.justReleased)
-			{
-				chartEditorSave.data.previewPos = [for (char in previewChars) [char.x, char.y]];
-				dragged = -1;
-			}
-		}
-		mouse.put();
+
+		var playing:Bool = FlxG.sound.music != null && FlxG.sound.music.playing;
+		stagePreview.updateStage(events, curSec, playing, elapsed);
 	}
 
 	function previewSing(note:MetaNote)
 	{
-		if(previewChars.length < 3) return;
-		var index:Int = note.songData[3] == 'GF Sing' ? 2 : (note.mustPress ? 1 : 0);
-		var anims:Array<String> = ['singLEFT', 'singDOWN', 'singUP', 'singRIGHT'];
-		var char:Character = previewChars[index];
-		char.playAnim(anims[Std.int(note.songData[1]) % 4], true);
-		char.holdTimer = 0;
+		if(!previewEnabled) return;
+		var type:String = note.songData[3];
+		if(type == 'No Animation') return;
+
+		var sec = PlayState.SONG.notes[curSec];
+		var gfSings:Bool = type == 'GF Sing' || (sec != null && sec.gfSection && note.mustPress == sec.mustHitSection);
+		var index:Int = gfSings ? 2 : (note.mustPress ? 1 : 0);
+		if(type == 'Hey!') stagePreview.hey(index);
+		else
+		{
+			var alt:Bool = type == 'Alt Animation' || (sec != null && sec.altAnim && !note.mustPress);
+			stagePreview.sing(index, Std.int(note.songData[1]), alt ? '-alt' : '');
+		}
 	}
 
 	function addViewTab()
@@ -4605,7 +4539,7 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 		if(chartEditorSave.data.waveformColor != null)
 			waveformSprite.color = CoolUtil.colorFromString(chartEditorSave.data.waveformColor);
 
-		var previewButton:PsychUIButton = new PsychUIButton(btnX, btnY, '  Character Preview', function()
+		var previewButton:PsychUIButton = new PsychUIButton(btnX, btnY, '  Stage Preview', function()
 		{
 			previewEnabled = !previewEnabled;
 		}, btnWid);
@@ -4617,7 +4551,7 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 		{
 			var charButton:PsychUIButton = new PsychUIButton(btnX, btnY, '  Show/Hide $label', function()
 			{
-				previewShow[i] = !previewShow[i];
+				stagePreview.show[i] = !stagePreview.show[i];
 			}, btnWid);
 			charButton.text.alignment = LEFT;
 			tab_group.add(charButton);
@@ -5217,6 +5151,7 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 		setSongPlaying(false);
 		chartEditorSave.flush(); //just in case a random crash happens before loading
 
+		previewCam.visible = false;
 		openSubState(new EditorPlayState(cast notes, [vocals, opponentVocals]));
 		upperBox.isMinimized = true;
 		upperBox.visible = mainBox.visible = infoBox.visible = false;
