@@ -197,6 +197,8 @@ class PlayState extends MusicBeatState
 	public var guitarHeroSustains:Bool = false;
 	public var instakillOnMiss:Bool = false;
 	public var cpuControlled:Bool = false;
+	/** Chosen in Freeplay: 'bf', 'opponent' or 'gf' **/
+	public static var playAs:String = 'bf';
 	public var practiceMode:Bool = false;
 	public var pressMissDamage:Float = 0.05;
 
@@ -313,6 +315,7 @@ class PlayState extends MusicBeatState
 		instakillOnMiss = ClientPrefs.getGameplaySetting('instakill');
 		practiceMode = ClientPrefs.getGameplaySetting('practice');
 		cpuControlled = ClientPrefs.getGameplaySetting('botplay');
+		if(isStoryMode) playAs = 'bf';
 		guitarHeroSustains = ClientPrefs.data.guitarHeroSustains;
 
 		// var gameCam:FlxCamera = FlxG.camera;
@@ -545,7 +548,7 @@ class PlayState extends MusicBeatState
 
 		healthBar = new Bar(0, FlxG.height * (!ClientPrefs.data.downScroll ? 0.89 : 0.11), 'healthBar', function() return health, 0, 2);
 		healthBar.screenCenter(X);
-		healthBar.leftToRight = false;
+		healthBar.leftToRight = (playAs == 'opponent');
 		healthBar.scrollFactor.set();
 		healthBar.visible = !ClientPrefs.data.hideHud;
 		healthBar.alpha = ClientPrefs.data.healthBarAlpha;
@@ -1370,6 +1373,26 @@ class PlayState extends MusicBeatState
 		var ghostNotesCaught:Int = 0;
 		var daBpm:Float = Conductor.bpm;
 	
+		if(playAs == 'gf')
+		{
+			var hasGfNotes:Bool = false;
+			for (section in sectionsData)
+			{
+				for (n in section.sectionNotes)
+				{
+					var isPlayerNote:Bool = (n[1] < totalColumns);
+					if((section.gfSection && isPlayerNote == section.mustHitSection) || n[3] == 'GF Sing') hasGfNotes = true;
+				}
+			}
+			if(!hasGfNotes || gf == null)
+			{
+				playAs = 'bf';
+				#if (LUA_ALLOWED || HSCRIPT_ALLOWED)
+				addTextToDebug('This chart has no GF notes, playing as BF', FlxColor.YELLOW);
+				#end
+			}
+		}
+
 		for (section in sectionsData)
 		{
 			if (section.changeBPM != null && section.changeBPM && section.bpm != null && daBpm != section.bpm)
@@ -1390,7 +1413,7 @@ class PlayState extends MusicBeatState
 				if (i != 0) {
 					// CLEAR ANY POSSIBLE GHOST NOTES
 					for (evilNote in unspawnNotes) {
-						var matches: Bool = (noteColumn == evilNote.noteData && gottaHitNote == evilNote.mustPress && evilNote.noteType == noteType);
+						var matches: Bool = (noteColumn == evilNote.noteData && gottaHitNote == evilNote.chartPlayer && evilNote.noteType == noteType);
 						if (matches && Math.abs(spawnTime - evilNote.strumTime) < flixel.math.FlxMath.EPSILON) {
 							if (evilNote.tail.length > 0)
 								for (tail in evilNote.tail)
@@ -1413,6 +1436,10 @@ class PlayState extends MusicBeatState
 				swagNote.mustPress = gottaHitNote;
 				swagNote.sustainLength = holdLength;
 				swagNote.noteType = noteType;
+				// chartPlayer = who sings it, mustPress = whether the human hits it
+				swagNote.chartPlayer = gottaHitNote;
+				if(playAs == 'opponent') swagNote.mustPress = !gottaHitNote;
+				else if(playAs == 'gf') swagNote.mustPress = swagNote.gfNote;
 	
 				swagNote.scrollFactor.set();
 				unspawnNotes.push(swagNote);
@@ -1428,6 +1455,7 @@ class PlayState extends MusicBeatState
 						var sustainNote:Note = new Note(spawnTime + (curStepCrochet * susNote), noteColumn, oldNote, true);
 						sustainNote.animSuffix = swagNote.animSuffix;
 						sustainNote.mustPress = swagNote.mustPress;
+						sustainNote.chartPlayer = swagNote.chartPlayer;
 						sustainNote.gfNote = swagNote.gfNote;
 						sustainNote.noteType = swagNote.noteType;
 						sustainNote.scrollFactor.set();
@@ -1571,7 +1599,8 @@ class PlayState extends MusicBeatState
 				else if(ClientPrefs.data.middleScroll) targetAlpha = 0.35;
 			}
 
-			var babyArrow:StrumNote = new StrumNote(strumLineX, strumLineY, i, player);
+			var side:Int = (playAs == 'opponent' && !ClientPrefs.data.middleScroll) ? 1 - player : player;
+			var babyArrow:StrumNote = new StrumNote(strumLineX, strumLineY, i, side);
 			babyArrow.downScroll = ClientPrefs.data.downScroll;
 			if (!isStoryMode && !skipArrowStartTween)
 			{
@@ -1597,6 +1626,13 @@ class PlayState extends MusicBeatState
 
 			strumLineNotes.add(babyArrow);
 			babyArrow.playerPosition();
+			if(ClientPrefs.data.vsliceArrows)
+			{
+				// Approximate V-Slice strumline layout
+				babyArrow.y = ClientPrefs.data.downScroll ? (FlxG.height - 136) : 24;
+				if(!ClientPrefs.data.middleScroll)
+					babyArrow.x = 48 + (FlxG.width / 2) * side + Note.swagWidth * i;
+			}
 		}
 	}
 
@@ -1940,8 +1976,8 @@ class PlayState extends MusicBeatState
 		var newPercent:Null<Float> = FlxMath.remapToRange(FlxMath.bound(healthBar.valueFunction(), healthBar.bounds.min, healthBar.bounds.max), healthBar.bounds.min, healthBar.bounds.max, 0, 100);
 		healthBar.percent = (newPercent != null ? newPercent : 0);
 
-		iconP1.animation.curAnim.curFrame = (healthBar.percent < 20) ? 1 : 0; //If health is under 20%, change player icon to frame 1 (losing icon), otherwise, frame 0 (normal)
-		iconP2.animation.curAnim.curFrame = (healthBar.percent > 80) ? 1 : 0; //If health is over 80%, change opponent icon to frame 1 (losing icon), otherwise, frame 0 (normal)
+		iconP1.animation.curAnim.curFrame = (playAs == 'opponent' ? healthBar.percent > 80 : healthBar.percent < 20) ? 1 : 0; //If health is under 20%, change player icon to frame 1 (losing icon), otherwise, frame 0 (normal)
+		iconP2.animation.curAnim.curFrame = (playAs == 'opponent' ? healthBar.percent < 20 : healthBar.percent > 80) ? 1 : 0; //If health is over 80%, change opponent icon to frame 1 (losing icon), otherwise, frame 0 (normal)
 		return health;
 	}
 
@@ -2043,6 +2079,7 @@ class PlayState extends MusicBeatState
 				FlxTween.globalManager.clear();
 				FlxG.camera.setFilters([]);
 
+				GameOverSubstate.useVSliceDeath(boyfriend);
 				if(GameOverSubstate.deathDelay > 0)
 				{
 					gameOverTimer = new FlxTimer().start(GameOverSubstate.deathDelay, function(_)
@@ -2475,7 +2512,7 @@ class PlayState extends MusicBeatState
 			#if !switch
 			var percent:Float = ratingPercent;
 			if(Math.isNaN(percent)) percent = 0;
-			Highscore.saveScore(Song.loadedSongName, songScore, storyDifficulty, percent);
+			if(playAs == 'bf') Highscore.saveScore(Song.loadedSongName, songScore, storyDifficulty, percent);
 			#end
 			playbackRate = 1;
 
@@ -2919,7 +2956,7 @@ class PlayState extends MusicBeatState
 				}
 			}
 
-			if (!holdArray.contains(true) || endingSong)
+			if (!holdArray.contains(true) || endingSong || playAs != 'bf')
 				playerDance();
 
 			#if ACHIEVEMENTS_ALLOWED
@@ -3018,8 +3055,9 @@ class PlayState extends MusicBeatState
 		RecalculateRating(true);
 
 		// play character anims
-		var char:Character = boyfriend;
-		if((note != null && note.gfNote) || (SONG.notes[curSection] != null && SONG.notes[curSection].gfSection)) char = gf;
+		var char:Character = (playAs == 'opponent') ? dad : boyfriend;
+		if(note != null) char = singer(note);
+		else if(playAs == 'gf' || (SONG.notes[curSection] != null && SONG.notes[curSection].gfSection)) char = gf;
 
 		if(char != null && (note == null || !note.noMissAnimation) && char.hasMissAnimations)
 		{
@@ -3035,7 +3073,16 @@ class PlayState extends MusicBeatState
 				gf.specialAnim = true;
 			}
 		}
-		vocals.volume = 0;
+		setPlayerVocals(0);
+	}
+
+	inline function singer(note:Note):Character
+		return note.gfNote ? gf : (note.chartPlayer ? boyfriend : dad);
+
+	function setPlayerVocals(volume:Float)
+	{
+		if(playAs == 'opponent' && opponentVocals.length > 0) opponentVocals.volume = volume;
+		else vocals.volume = volume;
 	}
 
 	function opponentNoteHit(note:Note):Void
@@ -3048,17 +3095,17 @@ class PlayState extends MusicBeatState
 		if (songName != 'tutorial')
 			camZooming = true;
 
-		if(note.noteType == 'Hey!' && dad.hasAnimation('hey'))
+		var hey:Character = singer(note);
+		if(note.noteType == 'Hey!' && hey != null && hey.hasAnimation('hey'))
 		{
-			dad.playAnim('hey', true);
-			dad.specialAnim = true;
-			dad.heyTimer = 0.6;
+			hey.playAnim('hey', true);
+			hey.specialAnim = true;
+			hey.heyTimer = 0.6;
 		}
 		else if(!note.noAnimation)
 		{
-			var char:Character = dad;
+			var char:Character = singer(note);
 			var animToPlay:String = singAnimations[Std.int(Math.abs(Math.min(singAnimations.length-1, note.noteData)))] + note.animSuffix;
-			if(note.gfNote) char = gf;
 
 			if(char != null)
 			{
@@ -3111,13 +3158,8 @@ class PlayState extends MusicBeatState
 			{
 				var animToPlay:String = singAnimations[Std.int(Math.abs(Math.min(singAnimations.length-1, note.noteData)))] + note.animSuffix;
 
-				var char:Character = boyfriend;
-				var animCheck:String = 'hey';
-				if(note.gfNote)
-				{
-					char = gf;
-					animCheck = 'cheer';
-				}
+				var char:Character = singer(note);
+				var animCheck:String = note.gfNote ? 'cheer' : 'hey';
 
 				if(char != null)
 				{
@@ -3150,7 +3192,7 @@ class PlayState extends MusicBeatState
 				if(spr != null) spr.playAnim('confirm', true);
 			}
 			else strumPlayAnim(false, Std.int(Math.abs(note.noteData)), Conductor.stepCrochet * 1.25 / 1000 / playbackRate);
-			vocals.volume = 1;
+			setPlayerVocals(1);
 
 			if (!note.isSustainNote)
 			{
@@ -3170,10 +3212,11 @@ class PlayState extends MusicBeatState
 				switch(note.noteType)
 				{
 					case 'Hurt Note':
-						if(boyfriend.hasAnimation('hurt'))
+						var hurt:Character = singer(note);
+						if(hurt != null && hurt.hasAnimation('hurt'))
 						{
-							boyfriend.playAnim('hurt', true);
-							boyfriend.specialAnim = true;
+							hurt.playAnim('hurt', true);
+							hurt.specialAnim = true;
 						}
 				}
 			}
@@ -3595,7 +3638,7 @@ class PlayState extends MusicBeatState
 		if(chartingMode) return;
 
 		var usedPractice:Bool = (ClientPrefs.getGameplaySetting('practice') || ClientPrefs.getGameplaySetting('botplay'));
-		if(cpuControlled) return;
+		if(cpuControlled || playAs != 'bf') return;
 
 		for (name in achievesToCheck) {
 			if(!Achievements.exists(name)) continue;

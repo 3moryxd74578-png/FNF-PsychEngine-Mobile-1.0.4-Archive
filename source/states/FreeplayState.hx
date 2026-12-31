@@ -30,6 +30,7 @@ class FreeplayState extends MusicBeatState
 	var scoreBG:FlxSprite;
 	var scoreText:FlxText;
 	var diffText:FlxText;
+	var playAsText:FlxText;
 	var lerpScore:Int = 0;
 	var lerpRating:Float = 0;
 	var intendedScore:Int = 0;
@@ -111,8 +112,6 @@ class FreeplayState extends MusicBeatState
 		add(bg);
 		bg.screenCenter();
 
-		add(new objects.SongStrips([for (song in songs) song.songName]));
-
 		grpSongs = new FlxTypedGroup<Alphabet>();
 		add(grpSongs);
 
@@ -147,7 +146,7 @@ class FreeplayState extends MusicBeatState
 		scoreText = new FlxText(FlxG.width * 0.7, 5, 0, "", 32);
 		scoreText.setFormat(Paths.font("vcr.ttf"), 32, FlxColor.WHITE, RIGHT);
 
-		scoreBG = new FlxSprite(scoreText.x - 6, 0).makeGraphic(1, 66, 0xFF000000);
+		scoreBG = new FlxSprite(scoreText.x - 6, 0).makeGraphic(1, 100, 0xFF000000);
 		scoreBG.alpha = 0.6;
 		add(scoreBG);
 
@@ -156,6 +155,11 @@ class FreeplayState extends MusicBeatState
 		add(diffText);
 
 		add(scoreText);
+
+		playAsText = new FlxText(0, 70, 0, '', 24);
+		playAsText.font = scoreText.font;
+		add(playAsText);
+		updatePlayAs();
 
 
 		missingTextBG = new FlxSprite().makeGraphic(FlxG.width, FlxG.height, FlxColor.BLACK);
@@ -311,6 +315,15 @@ class FreeplayState extends MusicBeatState
 				changeDiff(1);
 				_updateSongLastDifficulty();
 			}
+		}
+
+		// Tap the label (or press TAB) to choose who you play as
+		if(!player.playingMusic && (FlxG.keys.justPressed.TAB || (FlxG.mouse.justPressed && FlxG.mouse.overlaps(playAsText))))
+		{
+			var sides:Array<String> = ['bf', 'opponent', 'gf'];
+			PlayState.playAs = sides[(sides.indexOf(PlayState.playAs) + 1) % sides.length];
+			FlxG.sound.play(Paths.sound('scrollMenu'), 0.4);
+			updatePlayAs();
 		}
 
 		if (controls.BACK)
@@ -583,6 +596,19 @@ class FreeplayState extends MusicBeatState
 		scoreBG.x = FlxG.width - (scoreBG.scale.x / 2);
 		diffText.x = Std.int(scoreBG.x + (scoreBG.width / 2));
 		diffText.x -= diffText.width / 2;
+		if(playAsText != null) playAsText.x = FlxG.width - playAsText.width - 8;
+	}
+
+	function updatePlayAs()
+	{
+		var label:String = switch(PlayState.playAs)
+		{
+			case 'opponent': 'OPPONENT';
+			case 'gf': 'GF';
+			default: 'BF';
+		}
+		playAsText.text = 'PLAY AS: < $label >';
+		positionHighscore();
 	}
 
 	var _drawDistance:Int = 4;

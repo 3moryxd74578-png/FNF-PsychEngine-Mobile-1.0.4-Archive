@@ -705,16 +705,17 @@ class LoadingState extends MusicBeatState
 	{
 		try
 		{
-			var path:String = Paths.getPath('characters/$char.json', TEXT);
+			var path:String = Paths.getPath('characters/${backend.VSlice.fileName(char)}.json', TEXT);
 			#if MODS_ALLOWED
-			var character:Dynamic = Json.parse(File.getContent(path));
+			var character:Dynamic = backend.VSlice.parse(File.getContent(path), char);
 			#else
-			var character:Dynamic = Json.parse(Assets.getText(path));
+			var character:Dynamic = backend.VSlice.parse(Assets.getText(path), char);
 			#end
 
 			var isAnimateAtlas:Bool = false;
 			var img:String = character.image;
 			img = img.trim();
+
 			#if flxanimate
 			var animToFind:String = Paths.getPath('images/$img/Animation.json', TEXT);
 			if (#if MODS_ALLOWED FileSystem.exists(animToFind) || #end Assets.exists(animToFind))
