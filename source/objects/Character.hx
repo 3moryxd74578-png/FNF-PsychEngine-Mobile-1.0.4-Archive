@@ -10,7 +10,6 @@ import openfl.utils.Assets;
 import haxe.Json;
 
 import backend.Song;
-import backend.VSlice;
 import states.stages.objects.TankmenBG;
 
 typedef CharacterFile = {
@@ -108,7 +107,7 @@ class Character extends FlxSprite
 		animationsArray = [];
 		animOffsets = [];
 		curCharacter = character;
-		var characterPath:String = 'characters/${VSlice.fileName(character)}.json';
+		var characterPath:String = 'characters/$character.json';
 
 		var path:String = Paths.getPath(characterPath, TEXT);
 		#if MODS_ALLOWED
@@ -126,9 +125,9 @@ class Character extends FlxSprite
 		try
 		{
 			#if MODS_ALLOWED
-			loadCharacterFile(VSlice.parse(File.getContent(path), character, isPlayer));
+			loadCharacterFile(Json.parse(File.getContent(path)));
 			#else
-			loadCharacterFile(VSlice.parse(Assets.getText(path), character, isPlayer));
+			loadCharacterFile(Json.parse(Assets.getText(path)));
 			#end
 		}
 		catch(e:Dynamic)
@@ -145,29 +144,6 @@ class Character extends FlxSprite
 	public function loadCharacterFile(json:Dynamic)
 	{
 		isAnimateAtlas = false;
-		var fromVSlice:Bool = VSlice.isVSlice(json);
-		json = VSlice.convert(json, curCharacter, isPlayer);
-		if(fromVSlice)
-		{
-			var keys:Array<String> = json.image.split(',');
-			for (i in 0...keys.length)
-			{
-				var found:String = VSlice.resolveImage(keys[i], curCharacter);
-				if(found != null) keys[i] = found;
-				else
-				{
-					var msg:String = 'V-Slice "$curCharacter": missing images/${keys[i]}';
-					FlxG.log.warn(msg);
-					if(states.PlayState.instance != null)
-					{
-						#if (LUA_ALLOWED || HSCRIPT_ALLOWED)
-						states.PlayState.instance.addTextToDebug(msg, FlxColor.RED);
-						#end
-					}
-				}
-			}
-			json.image = keys.join(',');
-		}
 
 		#if flxanimate
 		var animToFind:String = Paths.getPath('images/' + json.image + '/Animation.json', TEXT);
@@ -243,7 +219,10 @@ class Character extends FlxSprite
 				#if flxanimate
 				else
 				{
-					addAtlasAnim(atlas, animAnim, animName, animIndices, animFps, animLoop);
+					if(animIndices != null && animIndices.length > 0)
+						atlas.anim.addBySymbolIndices(animAnim, animName, animIndices, animFps, animLoop);
+					else
+						atlas.anim.addBySymbol(animAnim, animName, animFps, animLoop);
 				}
 				#end
 
@@ -490,23 +469,6 @@ class Character extends FlxSprite
 	public var isAnimateAtlas(default, null):Bool = false;
 	#if flxanimate
 	public var atlas:FlxAnimate;
-	/** Accepts a symbol name (Psych) or a timeline frame label (V-Slice). **/
-	public function addAtlasAnim(target:FlxAnimate, anim:String, name:String, indices:Array<Int>, fps:Float, loop:Bool)
-	{
-		var label = VSlice.labelFrames(Paths.getTextFromFile('images/$imageFile/Animation.json'), name);
-		if(label != null)
-		{
-			var frames:Array<Int> = label.frames;
-			if(indices != null && indices.length > 0)
-				frames = [for (i in indices) if(i >= 0 && i < label.frames.length) label.frames[i]];
-			target.anim.addBySymbolIndices(anim, label.symbol, frames, fps, loop);
-		}
-		else if(indices != null && indices.length > 0)
-			target.anim.addBySymbolIndices(anim, name, indices, fps, loop);
-		else
-			target.anim.addBySymbol(anim, name, fps, loop);
-	}
-
 	public override function draw()
 	{
 		var lastAlpha:Float = alpha;
