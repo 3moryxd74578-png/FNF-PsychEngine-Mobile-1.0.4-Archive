@@ -233,6 +233,11 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 		opponentVocals.looped = true;
 
 		initPsychCamera();
+		previewCam = new FlxCamera();
+		previewCam.bgColor.alpha = 0;
+		previewCam.zoom = PREVIEW_ZOOM;
+		FlxG.cameras.add(previewCam, false);
+
 		camUI = new FlxCamera();
 		camUI.bgColor.alpha = 0;
 		FlxG.cameras.add(camUI, false);

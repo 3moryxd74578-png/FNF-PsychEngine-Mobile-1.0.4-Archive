@@ -1,6 +1,8 @@
 package objects;
 
 import haxe.Json;
+import flixel.text.FlxText;
+import backend.Arabic;
 import openfl.utils.Assets;
 
 enum Alignment
@@ -26,6 +28,7 @@ class Alphabet extends FlxSpriteGroup
 	public var scaleX(default, set):Float = 1;
 	public var scaleY(default, set):Float = 1;
 	public var rows:Int = 0;
+	var arabicText:FlxText;
 
 	public var distancePerItem:FlxPoint = new FlxPoint(20, 120);
 	public var startPosition:FlxPoint = new FlxPoint(0, 0); //for the calculations
@@ -62,6 +65,7 @@ class Alphabet extends FlxSpriteGroup
 
 	private function updateAlignment()
 	{
+		layoutArabic();
 		for (letter in letters)
 		{
 			var newOffset:Float = 0;
@@ -85,7 +89,10 @@ class Alphabet extends FlxSpriteGroup
 	{
 		newText = newText.replace('\\n', '\n');
 		clearLetters();
-		createLetters(newText);
+		if (ClientPrefs.data.arabic && ~/[\x{0600}-\x{06FF}\x{FB50}-\x{FEFF}]/u.match(newText))
+			createArabic(newText);
+		else
+			createLetters(newText);
 		updateAlignment();
 		this.text = newText;
 		return newText;
@@ -107,6 +114,13 @@ class Alphabet extends FlxSpriteGroup
 		}
 		letters = [];
 		rows = 0;
+
+		if (arabicText != null)
+		{
+			remove(arabicText, true);
+			arabicText.destroy();
+			arabicText = null;
+		}
 	}
 
 	public function setScale(newX:Float, newY:Null<Float> = null)
@@ -149,6 +163,7 @@ class Alphabet extends FlxSpriteGroup
 	public function softReloadLetters(ratioX:Float = 1, ratioY:Null<Float> = null)
 	{
 		if(ratioY == null) ratioY = ratioX;
+		layoutArabic();
 
 		for (letter in letters)
 		{
@@ -187,6 +202,28 @@ class Alphabet extends FlxSpriteGroup
 	}
 
 	private static var Y_PER_ROW:Float = 85;
+
+	// Arabic has no sprites in the XML atlas: draw it with a font, white with black outline
+	private function createArabic(newText:String)
+	{
+		// Text coming from getPhrase is already shaped, only shape raw Arabic
+		if (~/[\x{0621}-\x{064A}]/u.match(newText)) newText = Arabic.fix(newText);
+		arabicText = new FlxText(0, 0, 0, newText, bold ? 64 : 48);
+		arabicText.setFormat(Paths.font('arabic.ttf'), bold ? 64 : 48, 0xFFFFFFFF, LEFT, FlxTextBorderStyle.OUTLINE, 0xFF000000);
+		arabicText.borderSize = bold ? 4 : 3;
+		arabicText.antialiasing = ClientPrefs.data.antialiasing;
+		add(arabicText);
+		rows = newText.split('\n').length;
+	}
+
+	private function layoutArabic()
+	{
+		if (arabicText == null) return;
+		arabicText.scale.set(scaleX, scaleY);
+		arabicText.updateHitbox();
+		if (alignment == CENTERED) arabicText.offset.x += arabicText.width / 2;
+		else if (alignment == RIGHT) arabicText.offset.x += arabicText.width;
+	}
 
 	private function createLetters(newText:String)
 	{

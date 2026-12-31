@@ -31,6 +31,7 @@ class Arabic
 public static inline function shape(s:String):String return fix(s);
 	public static function fix(text:String):String
 	{
+		if (text.indexOf('\n') >= 0) return [for (line in text.split('\n')) fix(line)].join('\n');
 		if (forms == null) build();
 		var shaped:Array<Int> = [];
 		var joinPrevious:Bool = false;
