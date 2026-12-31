@@ -145,7 +145,29 @@ class Character extends FlxSprite
 	public function loadCharacterFile(json:Dynamic)
 	{
 		isAnimateAtlas = false;
+		var fromVSlice:Bool = VSlice.isVSlice(json);
 		json = VSlice.convert(json, curCharacter, isPlayer);
+		if(fromVSlice)
+		{
+			var keys:Array<String> = json.image.split(',');
+			for (i in 0...keys.length)
+			{
+				var found:String = VSlice.resolveImage(keys[i], curCharacter);
+				if(found != null) keys[i] = found;
+				else
+				{
+					var msg:String = 'V-Slice "$curCharacter": missing images/${keys[i]}';
+					FlxG.log.warn(msg);
+					if(states.PlayState.instance != null)
+					{
+						#if (LUA_ALLOWED || HSCRIPT_ALLOWED)
+						states.PlayState.instance.addTextToDebug(msg, FlxColor.RED);
+						#end
+					}
+				}
+			}
+			json.image = keys.join(',');
+		}
 
 		#if flxanimate
 		var animToFind:String = Paths.getPath('images/' + json.image + '/Animation.json', TEXT);
