@@ -121,6 +121,9 @@ class MainMenuState extends MusicBeatState
 		langText.x = FlxG.width - langText.width - 20;
 		langText.scrollFactor.set();
 		add(langText);
+		#if (arabic_only || english_only)
+		langText.visible = false;
+		#end
 
 		nameText = new FlxText(0, FlxG.height - 60, FlxG.width, '', 36);
 		nameText.setFormat(Paths.font("arabic.ttf"), 36, FlxColor.YELLOW, CENTER, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
@@ -197,7 +200,7 @@ class MainMenuState extends MusicBeatState
 
 		updateNameText();
 
-		if (!selectedSomethin && FlxG.mouse.justPressed && FlxG.mouse.overlaps(langText))
+		if (!selectedSomethin && langText.visible && FlxG.mouse.justPressed && FlxG.mouse.overlaps(langText))
 		{
 			ClientPrefs.data.arabic = !ClientPrefs.data.arabic;
 			ClientPrefs.saveSettings();
