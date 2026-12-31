@@ -24,7 +24,7 @@ import states.TitleState;
 	public var downScroll:Bool = false;
 	public var middleScroll:Bool = false;
 	public var opponentStrums:Bool = true;
-	public var vsliceArrows:Bool = false;
+	public var arabic:Bool = false;
 	public var showFPS:Bool = true;
 	public var flashing:Bool = true;
 	public var autoPause:Bool = true;
@@ -189,12 +189,6 @@ class ClientPrefs {
 		defaultButtons = gamepadBinds.copy();
 		defaultMobileBinds = mobileBinds.copy();
 	}
-
-	public static function downScroll():Bool
-		return data.downScroll && !data.vsliceArrows;
-
-	public static function middleScroll():Bool
-		return data.middleScroll && !data.vsliceArrows;
 
 	public static function saveSettings() {
 		for (key in Reflect.fields(data))
