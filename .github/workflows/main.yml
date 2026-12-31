@@ -5,6 +5,10 @@ on: workflow_dispatch
 jobs:
   build:
     runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        lang: [arabic, english]
     steps:
       - uses: actions/checkout@v4
 
@@ -38,9 +42,9 @@ jobs:
           haxelib run lime config ANDROID_SETUP true
 
       - name: Build APK
-        run: haxelib run lime build android -release
+        run: haxelib run lime build android -release -D${{ matrix.lang }}_only
 
       - uses: actions/upload-artifact@v4
         with:
-          name: PsychEngine-Android
+          name: PsychEngine-Android-${{ matrix.lang }}
           path: export/release/android/bin/app/build/outputs/apk/**/*.apk
