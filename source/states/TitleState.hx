@@ -114,8 +114,25 @@ class TitleState extends MusicBeatState
 	}
 
 	var logoBl:FlxSprite;
-	var sparks:FlxTypedGroup<FlxSprite> = null;
 	var gfDance:FlxSprite;
+	var ageLogo:FlxSprite;
+	var talkText:FlxText;
+	var talkBubble:FlxSprite;
+	var talkIndex:Int = 0;
+
+	// GF talks while she dances
+	function updateTalk()
+	{
+		if(talkText == null) return;
+		var lines:Array<Array<String>> = [
+			['Welcome to AGE!', 'أهلا بيك في AGE'],
+			['Ready to sing?', 'جاهز تغني؟'],
+			['Feel the beat!', 'حس بالإيقاع!'],
+			['Press to start', 'دوس عشان تبدأ']
+		];
+		var line:Array<String> = lines[talkIndex % lines.length];
+		talkText.text = backend.Arabic.pick(line[0], line[1]);
+	}
 	var danceLeft:Bool = false;
 	var titleText:FlxSprite;
 	var swagShader:ColorSwap = null;
@@ -200,21 +217,21 @@ class TitleState extends MusicBeatState
 		ngSpr.screenCenter(X);
 		ngSpr.antialiasing = ClientPrefs.data.antialiasing;
 
-		add(new objects.SongStrips(['FRIDAY NIGHT FUNKIN', 'PSYCH ENGINE']));
-		// colored sparks rising behind the characters
-		sparks = new FlxTypedGroup<FlxSprite>();
-		var count:Int = ClientPrefs.data.lowQuality ? 12 : 35;
-		for (i in 0...count)
-		{
-			var spark:FlxSprite = new FlxSprite().makeGraphic(8, 8, FlxColor.WHITE);
-			resetSpark(spark);
-			spark.y = FlxG.random.float(0, FlxG.height);
-			sparks.add(spark);
-		}
-		add(sparks);
-
 		add(gfDance);
 		add(logoBl); //FNF Logo
+		if(Paths.fileExists('images/ageTitleLogo.png', IMAGE))
+		{
+			logoBl.visible = false;
+			ageLogo = new FlxSprite(20, 90).loadGraphic(Paths.image('ageTitleLogo'));
+			ageLogo.antialiasing = ClientPrefs.data.antialiasing;
+			add(ageLogo);
+		}
+		talkText = new FlxText(700, 20, 540, '', 30);
+		talkText.setFormat(backend.Arabic.font(), 30, FlxColor.BLACK, CENTER);
+		talkBubble = new FlxSprite(700, 14).makeGraphic(540, 56, FlxColor.WHITE);
+		add(talkBubble);
+		add(talkText);
+		updateTalk();
 		add(titleText); //"Press Enter to Begin" text
 		add(credGroup);
 		add(ngSpr);
@@ -387,7 +404,6 @@ class TitleState extends MusicBeatState
 
 				FlxG.camera.flash(ClientPrefs.data.flashing ? FlxColor.WHITE : 0x4CFFFFFF, 1);
 				FlxG.sound.play(Paths.sound('confirmMenu'), 0.7);
-				FlxG.camera.zoom = 1.15;
 
 				transitioning = true;
 				// FlxG.sound.music.stop();
@@ -464,26 +480,7 @@ class TitleState extends MusicBeatState
 			if(controls.UI_RIGHT) swagShader.hue += elapsed * 0.1;
 		}
 
-		if(sparks != null)
-		{
-			for (spark in sparks)
-				if(spark.y < -10) resetSpark(spark);
-
-			FlxG.camera.zoom = FlxMath.lerp(1, FlxG.camera.zoom, Math.exp(-elapsed * 6));
-		}
-
 		super.update(elapsed);
-	}
-
-	function resetSpark(spark:FlxSprite)
-	{
-		spark.setPosition(FlxG.random.float(0, FlxG.width), FlxG.height + FlxG.random.float(0, 80));
-		spark.velocity.set(FlxG.random.float(-30, 30), FlxG.random.float(-220, -80));
-		spark.color = FlxG.random.getObject([0xFF33FFFF, 0xFFFF33CC, 0xFFFFDD33, 0xFF66FF66]);
-		spark.alpha = FlxG.random.float(0.35, 0.9);
-		var size:Float = FlxG.random.float(0.6, 1.8);
-		spark.scale.set(size, size);
-		spark.angularVelocity = FlxG.random.float(-180, 180);
 	}
 
 	function createCoolText(textArray:Array<String>, ?offset:Float = 0)
@@ -527,16 +524,20 @@ class TitleState extends MusicBeatState
 	{
 		super.beatHit();
 
+		if(ageLogo != null)
+		{
+			ageLogo.scale.set(1.06, 1.06);
+			FlxTween.cancelTweensOf(ageLogo.scale);
+			FlxTween.tween(ageLogo.scale, {x: 1, y: 1}, 0.3);
+		}
+		if(curBeat % 4 == 0)
+		{
+			talkIndex++;
+			updateTalk();
+		}
+
 		if(logoBl != null)
 			logoBl.animation.play('bump', true);
-
-		// beat bump, bigger every 4th beat
-		if(sparks != null && skippedIntro)
-		{
-			FlxG.camera.zoom += (curBeat % 4 == 0) ? 0.04 : 0.015;
-			if(curBeat % 16 == 0 && ClientPrefs.data.flashing)
-				FlxG.camera.flash(0x33FFFFFF, 0.4);
-		}
 
 		if(gfDance != null)
 		{

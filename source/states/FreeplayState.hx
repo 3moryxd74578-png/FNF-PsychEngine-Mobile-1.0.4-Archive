@@ -31,6 +31,8 @@ class FreeplayState extends MusicBeatState
 	var scoreText:FlxText;
 	var diffText:FlxText;
 	var playAsText:FlxText;
+	var storyText:FlxText;
+	var mouseAccept:Bool = false;
 	var lerpScore:Int = 0;
 	var lerpRating:Float = 0;
 	var intendedScore:Int = 0;
@@ -113,7 +115,17 @@ class FreeplayState extends MusicBeatState
 		bg.screenCenter();
 
 		grpSongs = new FlxTypedGroup<Alphabet>();
+		if(Paths.fileExists('images/ageRibbon.png', IMAGE))
+		{
+			for (ry in [150.0, FlxG.height - 130.0])
+			{
+				var ribbon:FlxSprite = new FlxSprite(0, ry).loadGraphic(Paths.image('ageRibbon'));
+				ribbon.alpha = 0.55;
+				add(ribbon);
+			}
+		}
 		add(grpSongs);
+		FlxG.mouse.visible = true;
 
 		for (i in 0...songs.length)
 		{
@@ -157,7 +169,7 @@ class FreeplayState extends MusicBeatState
 		add(scoreText);
 
 		playAsText = new FlxText(0, 70, 0, '', 24);
-		playAsText.font = scoreText.font;
+		playAsText.font = backend.Arabic.font();
 		add(playAsText);
 		updatePlayAs();
 
@@ -195,6 +207,10 @@ class FreeplayState extends MusicBeatState
 		bottomText.setFormat(Paths.font("vcr.ttf"), size, FlxColor.WHITE, CENTER);
 		bottomText.scrollFactor.set();
 		add(bottomText);
+
+		storyText = new FlxText(12, FlxG.height - 66, 0, '[ ' + backend.Arabic.pick('STORY MODE', 'طور القصة') + ' ]', 28);
+		storyText.setFormat(backend.Arabic.font(), 28, FlxColor.YELLOW, LEFT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
+		add(storyText);
 		
 		player = new MusicPlayer(this);
 		add(player);
@@ -326,6 +342,26 @@ class FreeplayState extends MusicBeatState
 			updatePlayAs();
 		}
 
+		mouseAccept = false;
+		if(FlxG.mouse.justPressed && !player.playingMusic)
+		{
+			if(FlxG.mouse.overlaps(storyText))
+			{
+				persistentUpdate = false;
+				MusicBeatState.switchState(new StoryMenuState());
+				return;
+			}
+			// Click a song to select it, click it again to play
+			if(!FlxG.mouse.overlaps(playAsText))
+				for (num => item in grpSongs.members)
+					if(item.visible && FlxG.mouse.overlaps(item))
+					{
+						if(num == curSelected) mouseAccept = true;
+						else changeSelection(num - curSelected);
+						break;
+					}
+		}
+
 		if (controls.BACK)
 		{
 			if (player.playingMusic)
@@ -430,7 +466,7 @@ class FreeplayState extends MusicBeatState
 				player.pauseOrResume(!player.playing);
 			}
 		}
-		else if (controls.ACCEPT && !player.playingMusic)
+		else if ((controls.ACCEPT || mouseAccept) && !player.playingMusic)
 		{
 			persistentUpdate = false;
 			var songLowercase:String = Paths.formatToSongPath(songs[curSelected].songName);
@@ -603,11 +639,11 @@ class FreeplayState extends MusicBeatState
 	{
 		var label:String = switch(PlayState.playAs)
 		{
-			case 'opponent': 'OPPONENT';
+			case 'opponent': backend.Arabic.pick('OPPONENT', 'الخصم');
 			case 'gf': 'GF';
 			default: 'BF';
 		}
-		playAsText.text = 'PLAY AS: < $label >';
+		playAsText.text = ClientPrefs.data.arabic ? '< $label > ' + backend.Arabic.fix('العب بـ') : 'PLAY AS: < $label >';
 		positionHighscore();
 	}
 

@@ -110,11 +110,22 @@ class MainMenuState extends MusicBeatState
 			logo.scrollFactor.set();
 			add(logo);
 		}
-		toolsText = new FlxText(0, 20, 0, '[ MODDING TOOLS ]', 28);
-		toolsText.setFormat(Paths.font("vcr.ttf"), 28, FlxColor.WHITE, RIGHT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
+		toolsText = new FlxText(0, 20, 0, '[ ' + backend.Arabic.pick('MODDING TOOLS', 'أدوات المودات') + ' ]', 28);
+		toolsText.setFormat(backend.Arabic.font(), 28, FlxColor.WHITE, RIGHT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
 		toolsText.x = FlxG.width - toolsText.width - 20;
 		toolsText.scrollFactor.set();
 		add(toolsText);
+
+		langText = new FlxText(0, 60, 0, ClientPrefs.data.arabic ? '[ English ]' : '[ ' + backend.Arabic.fix('العربية') + ' ]', 28);
+		langText.setFormat(Paths.font("arabic.ttf"), 28, FlxColor.WHITE, RIGHT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
+		langText.x = FlxG.width - langText.width - 20;
+		langText.scrollFactor.set();
+		add(langText);
+
+		nameText = new FlxText(0, FlxG.height - 60, FlxG.width, '', 36);
+		nameText.setFormat(Paths.font("arabic.ttf"), 36, FlxColor.YELLOW, CENTER, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
+		nameText.scrollFactor.set();
+		add(nameText);
 		changeItem();
 
 		#if ACHIEVEMENTS_ALLOWED
@@ -158,12 +169,42 @@ class MainMenuState extends MusicBeatState
 
 	var selectedSomethin:Bool = false;
 	var toolsText:FlxText;
+	var langText:FlxText;
+	var nameText:FlxText;
+
+	// Arabic name of the highlighted menu entry
+	function updateNameText()
+	{
+		if(nameText == null) return;
+		var key:String = switch(curColumn)
+		{
+			case LEFT: leftOption;
+			case RIGHT: rightOption;
+			default: optionShit[curSelected];
+		}
+		var names:Map<String, String> = [
+			'story_mode' => 'طور القصة', 'freeplay' => 'اللعب الحر', 'mods' => 'المودات',
+			'credits' => 'صناع اللعبة', 'options' => 'الإعدادات', 'achievements' => 'الإنجازات'
+		];
+		nameText.text = (ClientPrefs.data.arabic && names.exists(key)) ? backend.Arabic.fix(names.get(key)) : '';
+	}
 
 	var timeNotMoving:Float = 0;
 	override function update(elapsed:Float)
 	{
 		if (FlxG.sound.music.volume < 0.8)
 			FlxG.sound.music.volume = Math.min(FlxG.sound.music.volume + 0.5 * elapsed, 0.8);
+
+		updateNameText();
+
+		if (!selectedSomethin && FlxG.mouse.justPressed && FlxG.mouse.overlaps(langText))
+		{
+			ClientPrefs.data.arabic = !ClientPrefs.data.arabic;
+			ClientPrefs.saveSettings();
+			selectedSomethin = true;
+			MusicBeatState.resetState();
+			return;
+		}
 
 		if (!selectedSomethin && FlxG.mouse.justPressed && FlxG.mouse.overlaps(toolsText))
 		{
