@@ -42,7 +42,7 @@ jobs:
           haxelib run lime config ANDROID_SETUP true
 
       - name: Build APK
-        run: haxelib run lime build android -release -D${{ matrix.lang }}_only
+        run: haxelib run lime build android -release -D${{ matrix.lang }}_only -DBASE_GAME_FILES -DVIDEOS_ALLOWED
 
       - uses: actions/upload-artifact@v4
         with:
