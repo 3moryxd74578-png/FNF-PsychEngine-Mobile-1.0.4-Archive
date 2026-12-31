@@ -71,7 +71,7 @@ class Language
 			for (num => value in values)
 				str = str.replace('{${num+1}}', value);
 
-		return str;
+		return Arabic.shape(str);
 	}
 
 	// More optimized for file loading
