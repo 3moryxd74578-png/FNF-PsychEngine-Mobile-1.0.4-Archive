@@ -81,6 +81,20 @@ class Arabic
 		return out.toString();
 	}
 
+	// Used by Language.getPhrase: only lines with Arabic letters are changed, so English stays as it is
+	public static function shape(text:String):String
+		return [for (line in text.split('\n')) hasLetters(line) ? fix(line) : line].join('\n');
+
+	static function hasLetters(text:String):Bool
+	{
+		for (i in 0...text.length)
+		{
+			var c:Int = text.charCodeAt(i);
+			if (c >= 0x0621 && c <= 0x064A) return true;
+		}
+		return false;
+	}
+
 	public static inline function pick(english:String, arabic:String):String
 		return ClientPrefs.data.arabic ? fix(arabic) : english;
 
