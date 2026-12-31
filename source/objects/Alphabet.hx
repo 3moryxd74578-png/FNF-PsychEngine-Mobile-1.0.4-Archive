@@ -103,6 +103,7 @@ class Alphabet extends FlxSpriteGroup
 				letter.kill();
 				letters.remove(letter);
 				remove(letter);
+				if(letter.isTextImage) letter.destroy();
 			}
 		}
 		letters = [];
@@ -188,6 +189,36 @@ class Alphabet extends FlxSpriteGroup
 
 	private static var Y_PER_ROW:Float = 85;
 
+	static function hasArabic(value:String):Bool
+	{
+		for (i in 0...value.length)
+		{
+			var code:Int = value.charCodeAt(i);
+			if((code >= 0x0600 && code <= 0x06FF) || (code >= 0xFB50 && code <= 0xFEFC)) return true;
+		}
+		return false;
+	}
+
+	private function createTextImage(newText:String)
+	{
+		var label:FlxText = new FlxText(0, 0, 0, newText, bold ? 56 : 48);
+		label.setFormat(Paths.font('arabic.ttf'), bold ? 56 : 48, bold ? 0xFFFFFFFF : 0xFF000000, CENTER);
+		if(bold) label.setBorderStyle(OUTLINE, 0xFF000000, 4);
+		label.drawFrame(true);
+
+		var letter:AlphaCharacter = new AlphaCharacter();
+		letter.isTextImage = true;
+		letter.loadGraphic(label.pixels.clone(), false, 0, 0, true);
+		label.destroy();
+
+		@:privateAccess letter.parent = this;
+		letter.setupAlphaCharacter(0, 0, null, bold);
+		letter.rowWidth = letter.frameWidth;
+		add(letter);
+		letters.push(letter);
+		rows = newText.split('\n').length;
+	}
+
 	private function createLetters(newText:String)
 	{
 		var consecutiveSpaces:Int = 0;
@@ -195,6 +226,12 @@ class Alphabet extends FlxSpriteGroup
 		var xPos:Float = 0;
 		var rowData:Array<Float> = [];
 		rows = 0;
+		// the alphabet atlas has no Arabic glyphs: draw those strings with the Arabic font
+		if(hasArabic(newText))
+		{
+			createTextImage(newText);
+			return;
+		}
 		for (i in 0...newText.length)
 		{
 			var character:String = newText.charAt(i);
@@ -332,6 +369,7 @@ class AlphaCharacter extends FlxSprite
 	}
 
 	var parent:Alphabet;
+	public var isTextImage:Bool = false;
 	public var alignOffset:Float = 0; //Don't change this
 	public var letterOffset:Array<Float> = [0, 0];
 
@@ -440,6 +478,12 @@ class AlphaCharacter extends FlxSprite
 
 	public function updateLetterOffset()
 	{
+		if (isTextImage)
+		{
+			var boldImage:Bool = parent != null && parent.bold;
+			offset.y -= (boldImage ? 70 : 110) * scale.y - height;
+			return;
+		}
 		if (animation.curAnim == null)
 		{
 			trace(character);
