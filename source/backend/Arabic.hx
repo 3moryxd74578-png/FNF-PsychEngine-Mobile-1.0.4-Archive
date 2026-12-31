@@ -32,6 +32,15 @@ public static inline function shape(s:String):String return fix(s);
 	public static function fix(text:String):String
 	{
 		if (text.indexOf('\n') >= 0) return [for (line in text.split('\n')) fix(line)].join('\n');
+		// English stays as it is, otherwise its word order gets flipped
+		if (!~/[\x{0621}-\x{064A}]/u.match(text)) return text;
+		// Parts that were already shaped are turned back, so the final reverse keeps them right
+		text = ~/[\x{FE70}-\x{FEFF}]+( +[\x{FE70}-\x{FEFF}]+)*/gu.map(text, function(r)
+		{
+			var chars = r.matched(0).split('');
+			chars.reverse();
+			return chars.join('');
+		});
 		if (forms == null) build();
 		var shaped:Array<Int> = [];
 		var joinPrevious:Bool = false;

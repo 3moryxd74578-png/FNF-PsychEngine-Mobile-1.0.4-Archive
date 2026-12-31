@@ -201,6 +201,7 @@ class MainMenuState extends MusicBeatState
 		{
 			ClientPrefs.data.arabic = !ClientPrefs.data.arabic;
 			ClientPrefs.saveSettings();
+			backend.Language.reloadPhrases();
 			selectedSomethin = true;
 			MusicBeatState.resetState();
 			return;
