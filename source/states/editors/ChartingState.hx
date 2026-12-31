@@ -562,8 +562,15 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 		var stageButton:PsychUIButton = null;
 		stageButton = new PsychUIButton(40, 75, 'Stage: ON', function()
 		{
-			stagePreview.visible = !stagePreview.visible;
-			stageButton.text.text = stagePreview.visible ? 'Stage: ON' : 'Stage: OFF';
+			// ON -> faded grid (to see the stage) -> OFF
+			if(!stagePreview.visible) stagePreview.visible = true;
+			else if(mainCam.alpha == 1) mainCam.alpha = 0.4;
+			else
+			{
+				stagePreview.visible = false;
+				mainCam.alpha = 1;
+			}
+			stageButton.text.text = !stagePreview.visible ? 'Stage: OFF' : (mainCam.alpha == 1 ? 'Stage: ON' : 'Stage: FOCUS');
 		}, 90);
 		stageButton.cameras = [camUI];
 		add(stageButton);
@@ -1827,7 +1834,7 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 		outputTxt.visible = (outputAlpha > 0);
 		FlxG.camera.scroll.y = scrollY;
 		bg.visible = !stagePreview.visible;
-		stagePreview.sync(notes, curSec, curBeat, FlxG.sound.music != null && FlxG.sound.music.playing, elapsed);
+		stagePreview.sync(notes, events, curSec, curBeat, FlxG.sound.music != null && FlxG.sound.music.playing, elapsed);
 		lastFocus = PsychUIInputText.focusOn;
 	}
 
