@@ -44,7 +44,7 @@ class MasterEditorMenu extends MusicBeatState
 
 		for (i in 0...options.length)
 		{
-			var leText:Alphabet = new Alphabet(90, 320, options[i], true);
+			var leText:Alphabet = new Alphabet(90, 320, Language.getPhrase('editor_' + options[i], options[i]), true);
 			leText.isMenuItem = true;
 			leText.targetY = i;
 			grpTexts.add(leText);
@@ -163,9 +163,9 @@ class MasterEditorMenu extends MusicBeatState
 		else
 		{
 			Mods.currentModDirectory = directories[curDirectory];
-			directoryTxt.text = '< Loaded Mod Directory: ' + Mods.currentModDirectory + ' >';
+			directoryTxt.text = '< ' + Language.getPhrase('loaded_mod_directory', 'Loaded Mod Directory: {1}', [Mods.currentModDirectory]) + ' >';
 		}
-		directoryTxt.text = directoryTxt.text.toUpperCase();
+		if(!ClientPrefs.data.arabic) directoryTxt.text = directoryTxt.text.toUpperCase();
 	}
 	#end
 }
