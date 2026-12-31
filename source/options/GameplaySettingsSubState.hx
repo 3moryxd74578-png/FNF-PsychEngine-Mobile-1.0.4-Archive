@@ -26,6 +26,12 @@ class GameplaySettingsSubState extends BaseOptionsMenu
 			BOOL);
 		addOption(option);
 
+		var option:Option = new Option('V-Slice Arrows',
+			'If checked, the arrows use the V-Slice layout.',
+			'vsliceArrows',
+			BOOL);
+		addOption(option);
+
 		var option:Option = new Option('Ghost Tapping',
 			"If checked, you won't get misses from pressing keys\nwhile there are no notes able to be hit.",
 			'ghostTapping',
