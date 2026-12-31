@@ -114,6 +114,7 @@ class TitleState extends MusicBeatState
 	}
 
 	var logoBl:FlxSprite;
+	var sparks:FlxTypedGroup<FlxSprite> = null;
 	var gfDance:FlxSprite;
 	var danceLeft:Bool = false;
 	var titleText:FlxSprite;
@@ -200,6 +201,18 @@ class TitleState extends MusicBeatState
 		ngSpr.antialiasing = ClientPrefs.data.antialiasing;
 
 		add(new objects.SongStrips(['FRIDAY NIGHT FUNKIN', 'PSYCH ENGINE']));
+		// colored sparks rising behind the characters
+		sparks = new FlxTypedGroup<FlxSprite>();
+		var count:Int = ClientPrefs.data.lowQuality ? 12 : 35;
+		for (i in 0...count)
+		{
+			var spark:FlxSprite = new FlxSprite().makeGraphic(8, 8, FlxColor.WHITE);
+			resetSpark(spark);
+			spark.y = FlxG.random.float(0, FlxG.height);
+			sparks.add(spark);
+		}
+		add(sparks);
+
 		add(gfDance);
 		add(logoBl); //FNF Logo
 		add(titleText); //"Press Enter to Begin" text
@@ -374,6 +387,7 @@ class TitleState extends MusicBeatState
 
 				FlxG.camera.flash(ClientPrefs.data.flashing ? FlxColor.WHITE : 0x4CFFFFFF, 1);
 				FlxG.sound.play(Paths.sound('confirmMenu'), 0.7);
+				FlxG.camera.zoom = 1.15;
 
 				transitioning = true;
 				// FlxG.sound.music.stop();
@@ -450,7 +464,26 @@ class TitleState extends MusicBeatState
 			if(controls.UI_RIGHT) swagShader.hue += elapsed * 0.1;
 		}
 
+		if(sparks != null)
+		{
+			for (spark in sparks)
+				if(spark.y < -10) resetSpark(spark);
+
+			FlxG.camera.zoom = FlxMath.lerp(1, FlxG.camera.zoom, Math.exp(-elapsed * 6));
+		}
+
 		super.update(elapsed);
+	}
+
+	function resetSpark(spark:FlxSprite)
+	{
+		spark.setPosition(FlxG.random.float(0, FlxG.width), FlxG.height + FlxG.random.float(0, 80));
+		spark.velocity.set(FlxG.random.float(-30, 30), FlxG.random.float(-220, -80));
+		spark.color = FlxG.random.getObject([0xFF33FFFF, 0xFFFF33CC, 0xFFFFDD33, 0xFF66FF66]);
+		spark.alpha = FlxG.random.float(0.35, 0.9);
+		var size:Float = FlxG.random.float(0.6, 1.8);
+		spark.scale.set(size, size);
+		spark.angularVelocity = FlxG.random.float(-180, 180);
 	}
 
 	function createCoolText(textArray:Array<String>, ?offset:Float = 0)
@@ -496,6 +529,14 @@ class TitleState extends MusicBeatState
 
 		if(logoBl != null)
 			logoBl.animation.play('bump', true);
+
+		// beat bump, bigger every 4th beat
+		if(sparks != null && skippedIntro)
+		{
+			FlxG.camera.zoom += (curBeat % 4 == 0) ? 0.04 : 0.015;
+			if(curBeat % 16 == 0 && ClientPrefs.data.flashing)
+				FlxG.camera.flash(0x33FFFFFF, 0.4);
+		}
 
 		if(gfDance != null)
 		{
