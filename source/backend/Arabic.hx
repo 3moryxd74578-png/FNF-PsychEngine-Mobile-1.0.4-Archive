@@ -15,7 +15,10 @@ class Arabic
 	static var lamAlef:Map<Int, Int> = [0x622=>0xFEF5, 0x623=>0xFEF7, 0x625=>0xFEF9, 0x627=>0xFEFB];
 
 	public static function font():String
-		return Paths.font(Paths.fileExists('fonts/arabic.ttf', FONT) ? 'arabic.ttf' : 'vcr.ttf');
+	{
+		var path:String = Paths.font('arabic.ttf');
+		return openfl.utils.Assets.exists(path) ? path : Paths.font('vcr.ttf');
+	}
 
 	public static function shape(text:String):String
 	{
