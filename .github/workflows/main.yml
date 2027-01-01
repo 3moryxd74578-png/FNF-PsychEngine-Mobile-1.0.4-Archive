@@ -15,6 +15,14 @@ jobs:
       - name: Unpack Arabic pack
         run: unzip -o arabic-pack.zip
 
+      - name: Remove weeks (keeps Tutorial)
+        run: |
+          cd assets/base_game
+          rm -rf week1 week2 week3 week4 week5 week6 week7 weekend1 videos
+          rm -f shared/weeks/week*.json
+          find songs shared/data -mindepth 1 -maxdepth 1 -type d ! -name tutorial ! -name test -exec rm -rf {} +
+          ls songs shared/data shared/weeks
+
       - uses: krdlab/setup-haxe@v1
         with:
           haxe-version: 4.3.6
