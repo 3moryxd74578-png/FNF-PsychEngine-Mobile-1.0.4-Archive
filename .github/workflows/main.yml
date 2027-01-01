@@ -15,13 +15,15 @@ jobs:
       - name: Unpack Arabic pack
         run: unzip -o arabic-pack.zip
 
-      - name: Remove weeks (keeps Tutorial)
+      - name: Compress pictures
         run: |
-          cd assets/base_game
-          rm -rf week1 week2 week3 week4 week5 week6 week7 weekend1 videos
-          rm -f shared/weeks/week*.json
-          find songs shared/data -mindepth 1 -maxdepth 1 -type d ! -name tutorial ! -name test -exec rm -rf {} +
-          ls songs shared/data shared/weeks
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq pngquant
+          du -sh assets
+          # pictures: note images are left alone because their colours are changed by a shader
+          find assets art -name '*.png' ! -path '*noteSkins*' ! -path '*noteSplashes*' ! -path '*noteColorMenu*' -print0 |
+            xargs -0 -n 1 pngquant --quality=70-95 --skip-if-larger --force --ext .png || true
+          du -sh assets
 
       - uses: krdlab/setup-haxe@v1
         with:
