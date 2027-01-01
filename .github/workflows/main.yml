@@ -12,6 +12,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Unpack Arabic pack
+        run: unzip -o arabic-pack.zip
+
       - uses: krdlab/setup-haxe@v1
         with:
           haxe-version: 4.3.6
