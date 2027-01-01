@@ -15,16 +15,6 @@ jobs:
       - name: Unpack Arabic pack
         run: unzip -o arabic-pack.zip
 
-      - name: Compress pictures
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq pngquant
-          du -sh assets
-          # pictures: note images are left alone because their colours are changed by a shader
-          find assets art -name '*.png' ! -path '*noteSkins*' ! -path '*noteSplashes*' ! -path '*noteColorMenu*' -print0 |
-            xargs -0 -n 1 pngquant --quality=70-95 --skip-if-larger --force --ext .png || true
-          du -sh assets
-
       - uses: krdlab/setup-haxe@v1
         with:
           haxe-version: 4.3.6
@@ -61,3 +51,4 @@ jobs:
         with:
           name: PsychEngine-Android-${{ matrix.lang }}
           path: export/release/android/bin/app/build/outputs/apk/**/*.apk
+          
